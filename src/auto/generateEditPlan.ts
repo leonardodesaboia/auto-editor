@@ -93,6 +93,13 @@ function resolvePresetCaptionStyle(config: AutoVideoConfig): CaptionStyle | null
   return preset.captions ?? null
 }
 
+function resolvePresetEffects(config: AutoVideoConfig): EffectConfig[] {
+  if (!config.activePreset) return []
+  const preset = config.presets[config.activePreset]
+  if (!preset) return []
+  return preset.effects ?? []
+}
+
 export function generateEditPlan(
   info: VideoInfo,
   silences: SilenceSegment[],
@@ -122,6 +129,7 @@ export function generateEditPlan(
   const cropStrategy = selectCropStrategy(info.ratio, format, config.cropStrategy)
   const overlays = resolvePresetOverlays(config)
   const captionStyle = resolvePresetCaptionStyle(config)
+  const effects = resolvePresetEffects(config)
 
   const notes: string[] = []
   if (config.removeSilence) {
@@ -133,6 +141,7 @@ export function generateEditPlan(
   notes.push(`Crop: ${cropStrategy} (${info.ratio} → ${format})`)
   if (!captionFile) notes.push('Legenda: não encontrada')
   if (captionStyle) notes.push(`Legenda animada: ${captionStyle.animation}`)
+  if (effects.length > 0) notes.push(`Efeitos visuais: ${effects.length} (cor/zoom)`)
   if (overlays.length > 0) notes.push(`Preset: ${config.activePreset} (${overlays.length} overlays)`)
 
   return {
@@ -153,7 +162,7 @@ export function generateEditPlan(
     videoVolume: config.videoVolume,
     cropStrategy,
     overlays,
-    effects: [],
+    effects,
     analysisNotes: notes,
     createdAt: new Date().toISOString(),
   }

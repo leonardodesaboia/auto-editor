@@ -1,0 +1,76 @@
+{
+  "input": "input/WhatsApp Video 2026-05-18 at 15.58.57.mp4",
+  "output": "output/WhatsApp Video 2026-05-18 at 15.58.57-final.mp4",
+  "format": "vertical",
+  "template": "reels",
+  "segments": [
+    {
+      "start": 0.30299299999999996,
+      "end": 4.192629999999999
+    },
+    {
+      "start": 4.41331,
+      "end": 6.74902
+    },
+    {
+      "start": 7.091900000000001,
+      "end": 13.1581
+    },
+    {
+      "start": 13.5045,
+      "end": 14.349932
+    }
+  ],
+  "removedSilences": [
+    {
+      "start": 0,
+      "end": 0.402993,
+      "duration": 0.402993
+    },
+    {
+      "start": 4.09263,
+      "end": 4.51331,
+      "duration": 0.42068
+    },
+    {
+      "start": 6.64902,
+      "end": 7.1919,
+      "duration": 0.54288
+    },
+    {
+      "start": 13.0581,
+      "end": 13.6045,
+      "duration": 0.54644
+    }
+  ],
+  "originalDuration": 14.349932,
+  "editedDuration": 13.136978999999998,
+  "title": "WhatsApp Video 2026 05 18 At 15.58.57",
+  "captions": false,
+  "captionFile": null,
+  "music": null,
+  "musicVolume": 0.12,
+  "videoVolume": 1,
+  "cropStrategy": "center-crop",
+  "overlays": [
+    {
+      "image": "assets/overlays/logo.png",
+      "position": "bottom-right",
+      "from": 0,
+      "to": 5
+    },
+    {
+      "image": "assets/overlays/cta.png",
+      "position": "bottom-center",
+      "from": -4,
+      "to": "end"
+    }
+  ],
+  "analysisNotes": [
+    "Removidos 4 silêncios",
+    "Crop: center-crop (9:16 → vertical)",
+    "Legenda: não encontrada",
+    "Preset: teste (2 overlays)"
+  ],
+  "createdAt": "2026-05-18T19:50:16.356Z"
+}

@@ -1,0 +1,83 @@
+{
+  "input": "temp/merged.mp4",
+  "output": "output/merged-final.mp4",
+  "format": "vertical",
+  "template": "reels",
+  "segments": [
+    {
+      "start": 0,
+      "end": 8.912469999999999
+    },
+    {
+      "start": 9.63739,
+      "end": 13.527099999999999
+    },
+    {
+      "start": 13.7478,
+      "end": 16.0834
+    },
+    {
+      "start": 16.426299999999998,
+      "end": 22.4922
+    },
+    {
+      "start": 22.8389,
+      "end": 27.099500000000003
+    },
+    {
+      "start": 27.615699999999997,
+      "end": 30.864500000000003
+    },
+    {
+      "start": 31.115599999999997,
+      "end": 31.301
+    }
+  ],
+  "removedSilences": [
+    {
+      "start": 8.81247,
+      "end": 9.73739,
+      "duration": 0.924921
+    },
+    {
+      "start": 13.4271,
+      "end": 13.8478,
+      "duration": 0.420703
+    },
+    {
+      "start": 15.9834,
+      "end": 16.5263,
+      "duration": 0.54288
+    },
+    {
+      "start": 22.3922,
+      "end": 22.9389,
+      "duration": 0.546689
+    },
+    {
+      "start": 26.9995,
+      "end": 27.7157,
+      "duration": 0.716259
+    },
+    {
+      "start": 30.7645,
+      "end": 31.2156,
+      "duration": 0.451088
+    }
+  ],
+  "originalDuration": 31.301,
+  "editedDuration": 28.898480000000013,
+  "title": "Merged",
+  "captions": false,
+  "captionFile": null,
+  "music": null,
+  "musicVolume": 0.12,
+  "videoVolume": 1,
+  "cropStrategy": "center-crop",
+  "analysisNotes": [
+    "Removidos 6 silêncios",
+    "Crop: center-crop (9:16 → vertical)",
+    "Legenda: não encontrada"
+  ],
+  "createdAt": "2026-05-18T19:04:52.623Z"
+}

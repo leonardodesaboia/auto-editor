@@ -1,0 +1,53 @@
+{
+  "input": "input/WhatsApp Video 2026-05-18 at 15.58.50.mp4",
+  "output": "output/WhatsApp Video 2026-05-18 at 15.58.50-final.mp4",
+  "format": "vertical",
+  "template": "reels",
+  "segments": [
+    {
+      "start": 0,
+      "end": 8.912469999999999
+    },
+    {
+      "start": 9.23442,
+      "end": 9.334422
+    }
+  ],
+  "removedSilences": [
+    {
+      "start": 8.81247,
+      "end": 9.33442,
+      "duration": 0.52195
+    }
+  ],
+  "originalDuration": 9.334422,
+  "editedDuration": 9.012471999999999,
+  "title": "WhatsApp Video 2026 05 18 At 15.58.50",
+  "captions": false,
+  "captionFile": null,
+  "music": null,
+  "musicVolume": 0.12,
+  "videoVolume": 1,
+  "cropStrategy": "center-crop",
+  "overlays": [
+    {
+      "image": "assets/overlays/logo.png",
+      "position": "bottom-right",
+      "from": 0,
+      "to": 5
+    },
+    {
+      "image": "assets/overlays/cta.png",
+      "position": "bottom-center",
+      "from": -4,
+      "to": "end"
+    }
+  ],
+  "analysisNotes": [
+    "Removidos 1 silêncios",
+    "Crop: center-crop (9:16 → vertical)",
+    "Legenda: não encontrada",
+    "Preset: teste (2 overlays)"
+  ],
+  "createdAt": "2026-05-18T19:50:01.467Z"
+}

@@ -40,7 +40,7 @@ input/*.mp4
       1. concatSegments (filter_complex trim+concat)
       2. resizeAndCrop (blur-background ou center-crop)
       3. normalizeAudio (loudnorm EBU R128)
-      4. [applyEffects — Fase 3a, pendente wiring]
+      4. applyEffects (color grading + zoom por preset)
       5. mixMusic (amix + fade in/out)
       6. burnSubtitles/burnAssSubtitles (subtitles filter)
       7. applyOverlays (overlay filter com scale + enable='between(t,...)')
@@ -76,7 +76,7 @@ src/
     renderTools.ts      ← concatSegments, resizeAndCrop, exportFinal, FORMAT_DIMS (exportado)
     subtitleTools.ts    ← burnSubtitles, burnAssSubtitles
     overlayTools.ts     ← applyOverlays (imagens sobre o vídeo com scale + timing)
-    effectTools.ts      ← [PENDENTE] applyEffects (color grading + zoom)
+    effectTools.ts      ← applyEffects (color grading + zoom)
   presets/
     formats.ts          ← FormatPreset para Remotion (modo manual)
     overlays.ts         ← resolveTime, positionToFFmpeg, filterActiveOverlays, buildOverlayFilterComplex
@@ -171,7 +171,7 @@ const config: Partial<AutoVideoConfig> = {
         background: true,
         position: 'bottom',   // 'bottom' | 'top' | 'middle'
       },
-      // Fase 3a: color grading + zoom (PENDENTE wiring applyEditPlan)
+      // Fase 3a: color grading + zoom
       effects: [
         { type: 'color', from: 0, to: -1, brightness: 0.05, contrast: 1.1, saturation: 1.2 },
         { type: 'zoom',  from: 0, to: 3,  factor: 1.15 },
@@ -194,9 +194,11 @@ const config: Partial<AutoVideoConfig> = {
 
 - [x] Tipos `ColorEffect`, `ZoomEffect`, `EffectConfig` em `types.ts`
 - [x] `filterActiveEffects`, `buildColorFilter`, `buildZoomFilter`, `buildEffectVf` em `src/presets/effects.ts`
-- [ ] `applyEffects` em `src/ffmpeg/effectTools.ts` — **PENDENTE**
-- [ ] Wire `resolvePresetEffects` em `generateEditPlan.ts` — **PENDENTE**
-- [ ] Etapa `applyEffects` em `applyEditPlan.ts` (entre normalizeAudio e mixMusic) — **PENDENTE**
+- [x] `applyEffects` em `src/ffmpeg/effectTools.ts`
+- [x] Wire `resolvePresetEffects` em `generateEditPlan.ts`
+- [x] Etapa `applyEffects` em `applyEditPlan.ts` (entre normalizeAudio e mixMusic)
+
+Observação de compatibilidade: o zoom não usa `enable=` em `scale`, porque isso falha no FFmpeg 4.4. A implementação atual usa expressões por frame com `eval=frame`, compatíveis com Ubuntu 22.04 / FFmpeg 4.4.x.
 
 Ver plano completo em `docs/superpowers/plans/2026-05-18-presets-effects.md`.
 
@@ -238,11 +240,11 @@ O Studio só funciona DEPOIS de `npm run preprocess`. Lê `public/processed.mp4`
 ## Testes
 
 ```bash
-npm test        # 102 testes unitários
+npm test        # 104 testes unitários
 npm run typecheck  # verifica tipos TypeScript
 ```
 
-Cobrem: `parseSilenceOutput`, `silencesToSegments`, `selectTemplate`, `selectCropStrategy`, `pathUtils`, `buildMergeFilter`, `resolveTime`, `positionToFFmpeg`, `filterActiveOverlays`, `buildOverlayFilterComplex`, `parseSrtEntries`, `colorToAss`, `buildAnimationTag`, `convertSrtToAss`, `filterActiveEffects`, `buildColorFilter`, `buildZoomFilter`, `buildEffectVf`.
+Cobrem: `parseSilenceOutput`, `silencesToSegments`, `selectTemplate`, `selectCropStrategy`, `generateEditPlan`, `pathUtils`, `buildMergeFilter`, `resolveTime`, `positionToFFmpeg`, `filterActiveOverlays`, `buildOverlayFilterComplex`, `parseSrtEntries`, `colorToAss`, `buildAnimationTag`, `convertSrtToAss`, `filterActiveEffects`, `buildColorFilter`, `buildZoomFilter`, `buildEffectVf`.
 
 ## Regras para Claude
 
@@ -254,6 +256,7 @@ Cobrem: `parseSilenceOutput`, `silencesToSegments`, `selectTemplate`, `selectCro
 - Sempre rodar `npm test && npm run typecheck` ao modificar TypeScript — vitest não verifica tipos.
 - `buildOverlayFilterComplex` recebe overlays **já filtrados** por `filterActiveOverlays`.
 - `buildEffectVf` recebe effects **já filtrados** por `filterActiveEffects`.
+- `buildZoomFilter` usa expressões por frame com `eval=frame`; evitar `enable=` no `scale`, porque quebra em FFmpeg 4.4.x.
 - `burnAssSubtitles` usa `subtitles='path'` SEM `force_style` — o ASS tem os estilos embutidos.
 - `FORMAT_DIMS` é exportado de `renderTools.ts` — usar para obter resolução do formato.
-- Fase 3a parcialmente implementada: falta `effectTools.ts`, wiring em `generateEditPlan` e `applyEditPlan`.
+- `applyEditPlan` precisa tolerar planos antigos carregados via `--from-plans`; usar fallback para `plan.overlays`, `plan.effects` e `plan.captionStyle` ausentes.

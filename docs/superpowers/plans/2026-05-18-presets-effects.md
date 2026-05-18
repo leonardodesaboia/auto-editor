@@ -23,13 +23,13 @@
 
 ---
 
-## Task 1: Tipos
+## ✅ Task 1: Tipos — CONCLUÍDA (commit c27cefd)
 
 **Files:**
 - Modify: `src/config/types.ts`
 - Modify: `src/auto/generateEditPlan.ts` (apenas placeholder `effects: []`)
 
-- [ ] **Step 1: Adicionar tipos em `src/config/types.ts`**
+- [x] **Step 1: Adicionar tipos em `src/config/types.ts`**
 
 Após a interface `OverlayConfig` (que termina com `height?: number`), adicionar:
 
@@ -71,7 +71,7 @@ Em `EditPlan`, adicionar campo `effects` após `overlays`:
   effects: EffectConfig[]
 ```
 
-- [ ] **Step 2: Adicionar placeholder em `src/auto/generateEditPlan.ts`**
+- [x] **Step 2: Adicionar placeholder em `src/auto/generateEditPlan.ts`**
 
 No return de `generateEditPlan`, adicionar `effects: []` após `overlays`:
 

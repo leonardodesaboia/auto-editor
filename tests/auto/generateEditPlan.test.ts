@@ -3,8 +3,10 @@ import {
   silencesToSegments,
   selectTemplate,
   selectCropStrategy,
+  generateEditPlan,
 } from '../../src/auto/generateEditPlan.js'
-import type { SilenceSegment } from '../../src/config/types.js'
+import { DEFAULT_CONFIG } from '../../src/config/defaultConfig.js'
+import type { AutoVideoConfig, SilenceSegment, VideoInfo } from '../../src/config/types.js'
 
 describe('silencesToSegments', () => {
   it('retorna segmento único quando não há silêncio', () => {
@@ -61,5 +63,54 @@ describe('selectCropStrategy', () => {
 
   it('respeita estratégia manual', () => {
     expect(selectCropStrategy('16:9', 'vertical', 'center-crop')).toBe('center-crop')
+  })
+})
+
+describe('generateEditPlan', () => {
+  const info: VideoInfo = {
+    path: 'input/video.mp4',
+    filename: 'video.mp4',
+    duration: 20,
+    width: 1080,
+    height: 1920,
+    fps: 30,
+    ratio: '9:16',
+    hasAudio: true,
+    bitrate: 4000000,
+    avgVolume: -14,
+  }
+
+  it('resolve effects do preset ativo', () => {
+    const config: AutoVideoConfig = {
+      ...DEFAULT_CONFIG,
+      activePreset: 'reels-padrao',
+      presets: {
+        'reels-padrao': {
+          overlays: [],
+          effects: [
+            { type: 'color', from: 0, to: 5, brightness: 0.1 },
+            { type: 'zoom', from: -3, to: 'end', factor: 1.2 },
+          ],
+        },
+      },
+    }
+
+    const plan = generateEditPlan(info, [], config)
+
+    expect(plan.effects).toEqual(config.presets['reels-padrao'].effects)
+    expect(plan.analysisNotes).toContain('Efeitos visuais: 2 (cor/zoom)')
+  })
+
+  it('mantém effects vazio sem preset ativo', () => {
+    const config: AutoVideoConfig = {
+      ...DEFAULT_CONFIG,
+      activePreset: null,
+      presets: {},
+    }
+
+    const plan = generateEditPlan(info, [], config)
+
+    expect(plan.effects).toEqual([])
+    expect(plan.analysisNotes.some((note) => note.includes('Efeitos visuais:'))).toBe(false)
   })
 })

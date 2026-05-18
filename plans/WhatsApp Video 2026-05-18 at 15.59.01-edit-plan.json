@@ -1,0 +1,110 @@
+{
+  "input": "input/WhatsApp Video 2026-05-18 at 15.59.01.mp4",
+  "output": "output/WhatsApp Video 2026-05-18 at 15.59.01-final.mp4",
+  "format": "vertical",
+  "template": "reels",
+  "segments": [
+    {
+      "start": 0,
+      "end": 3.4151000000000002
+    },
+    {
+      "start": 3.93136,
+      "end": 7.18011
+    },
+    {
+      "start": 7.4312000000000005,
+      "end": 7.616145
+    }
+  ],
+  "removedSilences": [
+    {
+      "start": 3.3151,
+      "end": 4.03136,
+      "duration": 0.716259
+    },
+    {
+      "start": 7.08011,
+      "end": 7.5312,
+      "duration": 0.451088
+    }
+  ],
+  "originalDuration": 7.616145,
+  "editedDuration": 6.848795,
+  "title": "WhatsApp Video 2026 05 18 At 15.59.01",
+  "captions": true,
+  "captionFile": "/home/leonardodesaboia/Documents/auto-editor/temp/audio.srt",
+  "captionStyle": {
+    "animation": "fade",
+    "fadeInMs": 200,
+    "fadeOutMs": 200,
+    "fontSize": 48,
+    "fontColor": "white",
+    "bold": true,
+    "outline": 2,
+    "marginV": 60,
+    "background": true,
+    "position": "bottom"
+  },
+  "music": null,
+  "musicVolume": 0.12,
+  "videoVolume": 1,
+  "cropStrategy": "center-crop",
+  "overlays": [
+    {
+      "image": "assets/overlays/logo.png",
+      "position": "top-right",
+      "from": 0,
+      "to": 5,
+      "width": 500,
+      "height": 200
+    },
+    {
+      "image": "assets/overlays/cta.png",
+      "position": "top-center",
+      "from": -4,
+      "to": "end",
+      "width": 500,
+      "height": 200
+    }
+  ],
+  "effects": [
+    {
+      "type": "color",
+      "from": 0,
+      "to": 5,
+      "brightness": 0.12,
+      "contrast": 1.18,
+      "saturation": 1.35,
+      "gamma": 1.05
+    },
+    {
+      "type": "zoom",
+      "from": 2,
+      "to": 6,
+      "factor": 1.18
+    },
+    {
+      "type": "color",
+      "from": -4,
+      "to": "end",
+      "brightness": -0.03,
+      "contrast": 1.1,
+      "saturation": 0.9
+    },
+    {
+      "type": "zoom",
+      "from": -3,
+      "to": "end",
+      "factor": 1.1
+    }
+  ],
+  "analysisNotes": [
+    "Removidos 2 silêncios",
+    "Crop: center-crop (9:16 → vertical)",
+    "Legenda animada: fade",
+    "Efeitos visuais: 4 (cor/zoom)",
+    "Preset: teste-effects (2 overlays)"
+  ],
+  "createdAt": "2026-05-18T21:16:26.395Z"
+}

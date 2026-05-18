@@ -23,9 +23,9 @@ export function buildZoomFilter(effect: ZoomEffect, duration: number): string {
   const from = resolveTime(effect.from, duration).toFixed(3)
   const to   = resolveTime(effect.to, duration).toFixed(3)
   const f = effect.factor
-  const enableExpr = `enable='between(t,${from},${to})'`
-  const scale = `scale=iw*${f}:ih*${f}:${enableExpr}`
-  const crop  = `crop=iw/${f}:ih/${f}:(iw-iw/${f})/2:(ih-ih/${f})/2:${enableExpr}`
+  const factorExpr = `if(between(t\\,${from}\\,${to})\\,${f}\\,1)`
+  const scale = `scale=iw*${factorExpr}:ih*${factorExpr}:eval=frame`
+  const crop  = `crop=iw/${factorExpr}:ih/${factorExpr}:(iw-iw/${factorExpr})/2:(ih-ih/${factorExpr})/2`
   return `${scale},${crop}`
 }
 

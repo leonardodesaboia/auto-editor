@@ -71,16 +71,16 @@ describe('buildZoomFilter', () => {
   it('gera scale e crop corretos para fator 1.3', () => {
     const filter = buildZoomFilter(ZOOM, 30)
     expect(filter).toBe(
-      "scale=iw*1.3:ih*1.3:enable='between(t,5.000,15.000)'," +
-      "crop=iw/1.3:ih/1.3:(iw-iw/1.3)/2:(ih-ih/1.3)/2:enable='between(t,5.000,15.000)'"
+      "scale=iw*if(between(t\\,5.000\\,15.000)\\,1.3\\,1):ih*if(between(t\\,5.000\\,15.000)\\,1.3\\,1):eval=frame," +
+      "crop=iw/if(between(t\\,5.000\\,15.000)\\,1.3\\,1):ih/if(between(t\\,5.000\\,15.000)\\,1.3\\,1):(iw-iw/if(between(t\\,5.000\\,15.000)\\,1.3\\,1))/2:(ih-ih/if(between(t\\,5.000\\,15.000)\\,1.3\\,1))/2"
     )
   })
 
   it('funciona com fator 2.0', () => {
     const effect: ZoomEffect = { type: 'zoom', from: 0, to: 5, factor: 2 }
     const filter = buildZoomFilter(effect, 30)
-    expect(filter).toContain('scale=iw*2:ih*2')
-    expect(filter).toContain('crop=iw/2:ih/2')
+    expect(filter).toContain('scale=iw*if(between(t\\,0.000\\,5.000)\\,2\\,1)')
+    expect(filter).toContain('crop=iw/if(between(t\\,0.000\\,5.000)\\,2\\,1)')
   })
 })
 
@@ -97,15 +97,15 @@ describe('buildEffectVf', () => {
 
   it('gera filtro para 1 efeito de zoom', () => {
     const vf = buildEffectVf([ZOOM], 30)
-    expect(vf).toContain('scale=iw*1.3')
-    expect(vf).toContain('crop=iw/1.3')
+    expect(vf).toContain('scale=iw*if(between(t\\,5.000\\,15.000)\\,1.3\\,1)')
+    expect(vf).toContain('crop=iw/if(between(t\\,5.000\\,15.000)\\,1.3\\,1)')
     expect(vf).not.toContain('eq=')
   })
 
   it('concatena cor e zoom com vírgula', () => {
     const vf = buildEffectVf([COLOR, ZOOM], 30)
     expect(vf).toContain('eq=brightness=0.1')
-    expect(vf).toContain(',scale=iw*1.3')
+    expect(vf).toContain(',scale=iw*if(between(t\\,5.000\\,15.000)\\,1.3\\,1)')
   })
 
   it('encadeia 2 efeitos de cor', () => {
