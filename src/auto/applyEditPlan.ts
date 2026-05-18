@@ -58,7 +58,7 @@ export async function applyEditPlan(
 
     if (plan.overlays.length > 0) {
       logger.info(`Aplicando ${plan.overlays.length} overlay(s)...`)
-      await applyOverlays(current, plan.overlays, plan.editedDuration, tempOverlay)
+      await applyOverlays(current, plan.overlays, plan.editedDuration, tempOverlay, config.exportCRF)
       cleanup(current)
       current = tempOverlay
     }
