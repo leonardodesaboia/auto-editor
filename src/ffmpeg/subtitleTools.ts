@@ -41,3 +41,22 @@ export async function burnSubtitles(
     outputPath,
   ])
 }
+
+export async function burnAssSubtitles(
+  inputPath: string,
+  assPath: string,
+  outputPath: string,
+  crf = 23
+): Promise<void> {
+  const absPath = resolve(assPath).replace(/\\/g, '/').replace(/:/g, '\\:')
+  await runFFmpeg([
+    '-i', inputPath,
+    '-vf', `subtitles='${absPath}'`,
+    '-c:v', 'libx264',
+    '-preset', 'fast',
+    '-crf', String(crf),
+    '-c:a', 'copy',
+    '-y',
+    outputPath,
+  ])
+}

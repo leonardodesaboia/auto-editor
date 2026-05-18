@@ -11,6 +11,7 @@ import type {
   CropStrategy,
   AutoVideoConfig,
   OverlayConfig,
+  CaptionStyle,
 } from '../config/types.js'
 
 const EDUCATIONAL_KEYWORDS = [
@@ -84,6 +85,13 @@ function resolvePresetOverlays(config: AutoVideoConfig): OverlayConfig[] {
   }))
 }
 
+function resolvePresetCaptionStyle(config: AutoVideoConfig): CaptionStyle | null {
+  if (!config.activePreset) return null
+  const preset = config.presets[config.activePreset]
+  if (!preset) return null
+  return preset.captions ?? null
+}
+
 export function generateEditPlan(
   info: VideoInfo,
   silences: SilenceSegment[],
@@ -112,6 +120,7 @@ export function generateEditPlan(
 
   const cropStrategy = selectCropStrategy(info.ratio, format, config.cropStrategy)
   const overlays = resolvePresetOverlays(config)
+  const captionStyle = resolvePresetCaptionStyle(config)
 
   const notes: string[] = []
   if (config.removeSilence) {
@@ -122,6 +131,7 @@ export function generateEditPlan(
   }
   notes.push(`Crop: ${cropStrategy} (${info.ratio} → ${format})`)
   if (!captionFile) notes.push('Legenda: não encontrada')
+  if (captionStyle) notes.push(`Legenda animada: ${captionStyle.animation}`)
   if (overlays.length > 0) notes.push(`Preset: ${config.activePreset} (${overlays.length} overlays)`)
 
   return {
@@ -136,7 +146,7 @@ export function generateEditPlan(
     title: titleFromFilename(info.filename),
     captions: config.captions && !!captionFile,
     captionFile: captionFile ?? null,
-    captionStyle: null,
+    captionStyle,
     music: musicFile ?? null,
     musicVolume: config.musicVolume,
     videoVolume: config.videoVolume,
