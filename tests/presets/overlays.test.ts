@@ -91,9 +91,9 @@ describe('buildOverlayFilterComplex', () => {
   it('encadeia corretamente 2 overlays', () => {
     const overlays = [makeOverlay(0, 4, 'bottom-right'), makeOverlay(-3, 'end', 'bottom-center')]
     const filter = buildOverlayFilterComplex(overlays, 30)
-    expect(filter).toContain('[0:v][1:v]overlay=')
-    expect(filter).toContain('[tmp1]')
-    expect(filter).toContain('[tmp1][2:v]overlay=')
-    expect(filter).toContain('[out]')
+    expect(filter).toBe(
+      "[0:v][1:v]overlay=x=W-w-20:y=H-h-20:enable='between(t,0.000,4.000)'[tmp1];" +
+      "[tmp1][2:v]overlay=x=(W-w)/2:y=H-h-20:enable='between(t,27.000,30.000)'[out]"
+    )
   })
 })
