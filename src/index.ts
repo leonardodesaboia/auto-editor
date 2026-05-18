@@ -31,6 +31,7 @@ async function main() {
   const userConfig = await loadUserConfig()
   const config: AutoVideoConfig = { ...DEFAULT_CONFIG, ...userConfig }
 
+  ensureDir(config.inputDir)
   ensureDir(config.outputDir)
   ensureDir(config.plansDir)
   ensureDir(config.tempDir)
