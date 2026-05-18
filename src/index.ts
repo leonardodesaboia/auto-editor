@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { pathToFileURL } from 'url'
-import { resolve } from 'path'
+import { resolve, join } from 'path'
 import { existsSync } from 'fs'
 import { batchProcess } from './auto/batchProcess.js'
 import { DEFAULT_CONFIG } from './config/defaultConfig.js'
@@ -103,7 +103,7 @@ async function main() {
     }
 
     logger.info(`${videos.length} vídeos para juntar`)
-    const mergedPath = `${config.tempDir}/merged.mp4`
+    const mergedPath = join(config.tempDir, 'merged.mp4')
     await mergeVideos(videos, mergedPath)
     logger.success(`Merge concluído: ${mergedPath}`)
 
