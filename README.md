@@ -1,38 +1,31 @@
 # Auto-Editor
 
-Ferramenta local para transformar vídeos brutos em Reels, TikTok, Shorts e Stories.
+Ferramenta local de edição automática de vídeos para redes sociais.
 
-**Stack:** Node.js + TypeScript + Remotion + FFmpeg
+**Modo automático:** `npm run auto` — coloca vídeos em `input/`, recebe vídeos editados em `output/`.
+
+**Modo manual:** `npm run preprocess` + `npm run dev` + `npm run render` — controle total via `video.config.ts`.
+
+**Stack:** Node.js 20+ · TypeScript · FFmpeg · Remotion
 
 ---
 
 ## Pré-requisitos
 
-### 1. Node.js 20+
-
-Baixe em [nodejs.org](https://nodejs.org).
-
-Confirme a instalação:
+### Node.js 20+
 ```bash
-node --version
+node --version  # deve ser 20+
 ```
 
-### 2. FFmpeg
-
-O FFmpeg é necessário para cortar e redimensionar o vídeo antes da composição.
+### FFmpeg
 
 **Windows:**
-1. Acesse [gyan.dev/ffmpeg/builds](https://www.gyan.dev/ffmpeg/builds/)
-2. Baixe **ffmpeg-release-essentials.zip**
-3. Extraia em `C:\ffmpeg\`
-4. Adicione `C:\ffmpeg\bin` ao PATH do sistema:
-   - Pesquise "variáveis de ambiente" no Windows
-   - Em "Variáveis do sistema", edite `Path`
-   - Clique em "Novo" e adicione `C:\ffmpeg\bin`
-   - Clique OK em tudo
-5. Abra um **novo** terminal e confirme:
-```bash
-ffmpeg -version
+1. Baixe em [github.com/BtbN/FFmpeg-Builds/releases](https://github.com/BtbN/FFmpeg-Builds/releases) → `ffmpeg-master-latest-win64-gpl-shared.zip`
+2. Extraia e localize a pasta `bin/` (contém `ffmpeg.exe` e `ffprobe.exe`)
+3. Configure no `.env` na raiz do projeto:
+
+```
+FFMPEG_PATH=C:\caminho\para\ffmpeg\bin
 ```
 
 ---
@@ -46,234 +39,169 @@ npm install
 
 ---
 
-## Fluxo de uso
+## Modo Automático
 
-### 1. Adicionar arquivos
+### Como usar
 
-| Arquivo | Pasta | Obrigatório |
-|---------|-------|-------------|
-| Vídeo original (.mp4) | `input/` | ✅ |
-| Legendas (.srt) | `input/` | ❌ opcional |
-| Música de fundo (.mp3) | `assets/music/` | ❌ opcional |
+1. Coloque os vídeos `.mp4` em `input/`
+2. Opcionalmente, coloque músicas (`.mp3`) em `assets/music/`
+3. Rode:
 
-### 2. Configurar
+```bash
+npm run auto
+```
 
-Edite o arquivo `video.config.ts` na raiz do projeto. Esse é o único arquivo que você precisa editar.
+4. Vídeos editados aparecem em `output/`
 
-**Exemplo mínimo:**
+### O que acontece automaticamente
+
+Para cada vídeo, o sistema:
+
+1. **Analisa** — duração, resolução, fps, presença de áudio, volume médio
+2. **Detecta silêncios** — usa FFmpeg para encontrar pausas longas
+3. **Busca legenda** — procura `mesmo-nome.srt` em `input/`; se não encontrar, tenta Whisper (se instalado)
+4. **Busca música** — escolhe um arquivo aleatório de `assets/music/` (se houver)
+5. **Gera plano** — salva `plans/video-edit-plan.json` com todas as decisões
+6. **Aplica cortes** — remove silêncios, junta trechos úteis
+7. **Redimensiona** — adapta para o formato escolhido (blur background se necessário)
+8. **Normaliza áudio** — EBU R128 loudnorm
+9. **Mixa música** — com fade in/out, volume reduzido
+10. **Aplica legendas** — via filtro FFmpeg
+11. **Exporta** — `output/nome-final.mp4`
+
+### Comandos por formato
+
+```bash
+npm run auto             # vertical 9:16 (padrão)
+npm run auto:vertical    # 1080×1920 — Reels, TikTok, Shorts
+npm run auto:square      # 1080×1080 — Feed Instagram
+npm run auto:youtube     # 1920×1080 — YouTube
+```
+
+### Comandos auxiliares
+
+```bash
+npm run analyze          # Só analisa e gera planos (sem renderizar)
+npm run render:plans     # Renderiza a partir dos planos existentes
+npm run clean            # Limpa arquivos temporários
+```
+
+---
+
+## Configuração (`auto-video.config.ts`)
+
+Edite o arquivo `auto-video.config.ts` na raiz do projeto:
+
 ```ts
-const config: VideoConfig = {
-  input: 'input/meu-video.mp4',
-  output: 'output/video-final.mp4',
-  preset: 'vertical',
+const config: Partial<AutoVideoConfig> = {
+  // FORMATO
+  defaultFormat: 'vertical',     // 'vertical' | 'square' | 'youtube'
+
+  // SILÊNCIO
+  removeSilence: true,
+  silenceThreshold: -35,         // dB — abaixo disso é silêncio
+  minSilenceDuration: 0.3,       // mínimo para cortar (segundos)
+  silencePadding: 0.1,           // margem antes/depois da fala
+
+  // LEGENDAS
+  captions: true,
+  transcriptionLanguage: 'pt',   // 'pt', 'en', 'es', etc.
+
+  // MÚSICA
+  music: true,
+  musicVolume: 0.12,             // 0.0 a 1.0
+  videoVolume: 1.0,
+
+  // QUALIDADE
+  exportCRF: 23,                 // menor = melhor (18-28 é boa faixa)
 }
 ```
 
-**Exemplo completo:**
+---
+
+## Planos de edição
+
+Cada vídeo processado gera um arquivo JSON em `plans/`:
+
+```json
+{
+  "input": "input/video.mp4",
+  "output": "output/video-final.mp4",
+  "format": "vertical",
+  "segments": [
+    { "start": 0.5, "end": 12.3 },
+    { "start": 14.1, "end": 27.0 }
+  ],
+  "title": "Nome Do Video",
+  "music": "assets/music/trilha.mp3",
+  "analysisNotes": ["Removidos 2 silêncios", "Crop: blur-background (16:9 → vertical)"]
+}
+```
+
+Para re-renderizar sem re-analisar:
+```bash
+npm run render:plans
+```
+
+---
+
+## Whisper (legendas automáticas)
+
+Se não houver arquivo `.srt` com o mesmo nome do vídeo em `input/`, o sistema tentará usar o Whisper.
+
+**Instalação:**
+```bash
+pip install openai-whisper
+```
+
+O Whisper baixa o modelo (~140MB) na primeira execução. Requer Python 3.8+.
+
+Se o Whisper não estiver instalado, o sistema continua sem legendas — não quebra.
+
+**Legenda manual:** coloque `video.srt` ao lado de `video.mp4` em `input/`.
+
+---
+
+## Modo Manual
+
+Para controle total sobre um vídeo específico:
+
 ```ts
-const config: VideoConfig = {
-  input: 'input/meu-video.mp4',
-  output: 'output/video-final.mp4',
+// video.config.ts
+const config = {
+  input: 'input/video.mp4',
+  output: 'output/resultado.mp4',
   preset: 'vertical',
   trim: { start: 2, end: 58 },
   title: 'Meu Título',
-  subtitle: 'Subtítulo opcional',
   captions: { enabled: true, file: 'input/legenda.srt' },
   music: { file: 'assets/music/trilha.mp3', volume: 0.3 },
-  videoVolume: 1.0,
-  textStyle: {
-    titleFontSize: 72,
-    captionFontSize: 56,
-    color: '#FFFFFF',
-    strokeColor: '#000000',
-  },
 }
 ```
 
-### 3. Pré-processar
-
 ```bash
-npm run preprocess
-```
-
-O que acontece:
-- Verifica FFmpeg no PATH
-- Corta o vídeo nos tempos configurados (precisão de milissegundos)
-- Redimensiona para o preset escolhido com crop automático
-- Salva em `temp/processed.mp4`
-- Parseia as legendas e salva em `temp/metadata.json`
-
-> **Atenção:** Rode `npm run preprocess` sempre que mudar o vídeo, o preset ou o trim.
-
-### 4. Pré-visualizar (opcional)
-
-```bash
-npm run dev
-```
-
-Abre o **Remotion Studio** no navegador em `http://localhost:3000`.
-
-Você pode ver o vídeo, navegar pelo timeline, e verificar textos e layout antes de renderizar.
-
-> **Nota:** No Studio, as legendas ficam ocultas porque `captionsEnabled: false` nos defaultProps. Para pré-visualizá-las, defina `captionsEnabled: true` no `video.config.ts` e rode `npm run preprocess` antes.
-
-### 5. Renderizar
-
-```bash
-npm run render
-```
-
-Gera o vídeo final. Pode demorar 3-8 minutos por minuto de vídeo (Remotion renderiza frame a frame).
-
-**Comandos por preset:**
-```bash
-npm run render:vertical   # 1080×1920 (9:16) — Reels, TikTok, Shorts
-npm run render:square     # 1080×1080 (1:1)  — Feed Instagram
-npm run render:youtube    # 1920×1080 (16:9) — YouTube
-```
-
-O arquivo final é salvo em `output/` com o nome configurado em `video.config.ts`.
-
----
-
-## Referência de configuração
-
-Todos os campos do `video.config.ts`:
-
-```ts
-interface VideoConfig {
-  // OBRIGATÓRIOS
-  input: string            // caminho do vídeo em input/
-  output: string           // caminho do arquivo final em output/
-  preset: 'vertical' | 'square' | 'youtube'
-
-  // CORTE (opcional)
-  trim?: {
-    start?: number         // segundos para iniciar (padrão: 0)
-    end?: number           // segundos para terminar (padrão: duração total)
-  }
-
-  // TEXTOS (todos opcionais)
-  title?: string           // texto no topo com destaque
-  subtitle?: string        // texto menor abaixo do título
-  bottomText?: string      // texto na parte inferior
-
-  // LEGENDAS (opcional)
-  captions?: {
-    enabled: boolean       // true para ativar
-    file: string           // caminho do .srt em input/
-  }
-
-  // ÁUDIO (opcional)
-  music?: {
-    file: string           // caminho em assets/music/
-    volume: number         // 0.0 = mudo, 1.0 = volume total
-  }
-  videoVolume?: number     // volume do áudio original (padrão: 1.0)
-
-  // ESTILO DOS TEXTOS (todos opcionais)
-  textStyle?: {
-    titleFontSize?: number     // tamanho da fonte do título (padrão: 72)
-    captionFontSize?: number   // tamanho das legendas (padrão: 56)
-    fontFamily?: string        // família de fonte CSS (padrão: 'sans-serif')
-    color?: string             // cor do texto em hex (padrão: '#FFFFFF')
-    strokeColor?: string       // cor do contorno em hex (padrão: '#000000')
-  }
-}
+npm run preprocess    # FFmpeg: corta e redimensiona → public/processed.mp4
+npm run dev           # Remotion Studio: preview no browser (localhost:3000)
+npm run render        # Exporta o vídeo final
 ```
 
 ---
 
-## Presets de formato
-
-| Preset | Resolução | Proporção | Plataformas |
-|--------|-----------|-----------|-------------|
-| `vertical` | 1080×1920 | 9:16 | Reels, TikTok, Shorts, Stories |
-| `square` | 1080×1080 | 1:1 | Feed Instagram/Facebook |
-| `youtube` | 1920×1080 | 16:9 | YouTube horizontal |
-
----
-
-## Comandos npm
+## Todos os comandos npm
 
 | Comando | Ação |
 |---------|------|
-| `npm run preprocess` | Pré-processa com FFmpeg → `temp/processed.mp4` + `temp/metadata.json` |
-| `npm run dev` | Abre Remotion Studio para preview (localhost:3000) |
-| `npm run render` | Renderiza usando o preset do `video.config.ts` |
-| `npm run render:vertical` | Renderiza forçando preset vertical (9:16) |
-| `npm run render:square` | Renderiza forçando preset square (1:1) |
-| `npm run render:youtube` | Renderiza forçando preset youtube (16:9) |
+| `npm run auto` | Processa todos os vídeos (formato padrão) |
+| `npm run auto:vertical` | Força 9:16 (1080×1920) |
+| `npm run auto:square` | Força 1:1 (1080×1080) |
+| `npm run auto:youtube` | Força 16:9 (1920×1080) |
+| `npm run analyze` | Analisa e gera planos sem renderizar |
+| `npm run render:plans` | Renderiza a partir dos planos em `plans/` |
+| `npm run clean` | Remove arquivos de `temp/` |
+| `npm run preprocess` | Pré-processa um vídeo (modo manual) |
+| `npm run dev` | Abre Remotion Studio |
+| `npm run render` | Renderiza (modo manual) |
 | `npm test` | Roda os testes unitários |
-
----
-
-## Formato das legendas (.srt)
-
-Coloque o arquivo `.srt` em `input/` e configure o caminho em `video.config.ts`:
-
-```srt
-1
-00:00:01,000 --> 00:00:03,500
-Primeira legenda aqui
-
-2
-00:00:05,200 --> 00:00:08,000
-Segunda legenda
-pode ter duas linhas
-
-3
-00:00:10,000 --> 00:00:12,000
-Tchau!
-```
-
-O formato é: `HH:MM:SS,mmm --> HH:MM:SS,mmm` onde `mmm` são milissegundos.
-
----
-
-## Problemas comuns
-
-### ❌ `FFmpeg não encontrado no PATH`
-
-**Solução:** Siga as instruções de instalação do FFmpeg. Lembre de abrir um **novo terminal** depois de editar o PATH.
-
-Teste: `ffmpeg -version` deve retornar a versão instalada.
-
-### ❌ `temp/metadata.json não encontrado`
-
-**Solução:** Rode `npm run preprocess` antes de `npm run render`.
-
-O prepare deve ser rodado toda vez que você trocar o vídeo, o preset ou os tempos de corte.
-
-### ❌ `trim.end excede a duração do vídeo`
-
-**Solução:** Verifique a duração real do vídeo com:
-```bash
-ffprobe -v quiet -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 input/meu-video.mp4
-```
-Ajuste `trim.end` para um valor menor ou igual à duração.
-
-### ❌ `Arquivo de entrada não encontrado`
-
-**Solução:** Confirme que o arquivo existe em `input/` e que o caminho em `config.input` está correto.
-
-Caminhos são relativos à raiz do projeto. Exemplo: `'input/video.mp4'`.
-
-### ❌ Vídeo com bordas pretas
-
-**Causa:** O vídeo de entrada tem proporção muito diferente do preset, e o crop automático não foi suficiente.
-
-**Solução:** Tente outro preset ou pré-processe o vídeo antes de usar com outra ferramenta.
-
-### ❌ Renderização muito lenta
-
-**Normal.** Remotion renderiza frame a frame (React → PNG → MP4). Um vídeo de 60 segundos a 30fps = 1800 frames a renderizar, o que pode levar 5-10 minutos.
-
-Deixe o terminal aberto e aguarde. O progresso em % é exibido em tempo real.
-
-### ❌ Legendas não aparecem no Remotion Studio
-
-**Esperado.** O Studio usa as `defaultProps` da composição, que não incluem as legendas do seu arquivo `.srt`. As legendas aparecem corretamente no vídeo final após `npm run render`.
 
 ---
 
@@ -281,45 +209,55 @@ Deixe o terminal aberto e aguarde. O progresso em % é exibido em tempo real.
 
 ```
 auto-editor/
-├── video.config.ts        ← ÚNICO arquivo que você edita
+├── auto-video.config.ts   ← configuração do modo automático
+├── video.config.ts        ← configuração do modo manual
+├── .env                   ← FFMPEG_PATH
 │
-├── input/                 ← coloque seu vídeo e .srt aqui
-├── output/                ← vídeo final gerado aqui
-├── temp/                  ← arquivos intermediários (automático, não edite)
-│
-├── assets/
-│   ├── music/             ← músicas de fundo (.mp3)
-│   └── fonts/             ← fontes customizadas (futuro)
+├── input/                 ← coloque seus vídeos aqui
+├── output/                ← vídeos editados
+├── plans/                 ← planos de edição JSON
+├── temp/                  ← arquivos temporários (automático)
+├── assets/music/          ← músicas de fundo (.mp3)
 │
 └── src/
-    ├── remotion/
-    │   ├── Root.tsx                    ← registra composições Remotion
-    │   ├── VideoComposition.tsx        ← composição principal
-    │   └── components/
-    │       ├── VideoLayer.tsx          ← layer do vídeo base
-    │       ├── TitleOverlay.tsx        ← textos (título, subtítulo, rodapé)
-    │       ├── Captions.tsx            ← legendas sincronizadas
-    │       └── BackgroundMusic.tsx     ← música de fundo
-    ├── presets/
-    │   └── formats.ts                  ← definições de formato (9:16, 1:1, 16:9)
-    ├── utils/
-    │   ├── videoConfig.ts              ← tipos e validação do config
-    │   ├── parseSrt.ts                 ← parser de arquivos .srt
-    │   └── time.ts                     ← conversões de frames e segundos
-    └── scripts/
-        ├── prepare.ts                  ← pré-processamento FFmpeg
-        └── render.ts                   ← renderização via Remotion
+    ├── index.ts           ← CLI entry point
+    ├── auto/              ← pipeline automático
+    │   ├── autoEdit.ts
+    │   ├── batchProcess.ts
+    │   ├── analyzeVideo.ts
+    │   ├── detectSilence.ts
+    │   ├── generateEditPlan.ts
+    │   └── applyEditPlan.ts
+    ├── ffmpeg/            ← wrappers FFmpeg
+    │   ├── ffmpegRunner.ts
+    │   ├── videoInfo.ts
+    │   ├── audioTools.ts
+    │   ├── renderTools.ts
+    │   └── subtitleTools.ts
+    ├── transcription/     ← integração Whisper
+    ├── config/            ← tipos e defaults
+    ├── utils/             ← utilitários
+    └── remotion/          ← templates visuais (modo manual + Remotion)
 ```
 
 ---
 
-## Melhorias futuras
+## Problemas comuns
 
-Funcionalidades planejadas para versões futuras:
+### FFmpeg não encontrado
+Configure o `.env`:
+```
+FFMPEG_PATH=C:\caminho\para\ffmpeg\bin
+```
 
-- **Whisper AI** — geração automática de legendas a partir do áudio do vídeo
-- **Detecção de silêncios** — corte automático em pausas longas
-- **Highlights automáticos** — identificação de momentos de pico para cortes
-- **Templates visuais** — estilos prontos (podcast, news, motivacional, etc.)
-- **Interface web** — upload de vídeo, preview, download sem linha de comando
-- **Processamento em lote** — processar múltiplos vídeos de uma vez
+### Nenhum vídeo encontrado
+Confirme que os arquivos `.mp4` estão na pasta `input/` (não em subpastas).
+
+### Vídeo com bordas pretas
+Configure `cropStrategy: 'blur-background'` no `auto-video.config.ts`.
+
+### Silêncios não detectados
+Ajuste `silenceThreshold` para um valor menos negativo (ex: `-30`).
+
+### Renderização lenta (modo manual)
+Normal — Remotion renderiza frame a frame. `npm run auto` usa FFmpeg direto, que é muito mais rápido.

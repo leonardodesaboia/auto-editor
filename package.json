@@ -9,12 +9,20 @@
     "render:vertical": "tsx src/scripts/render.ts vertical",
     "render:square": "tsx src/scripts/render.ts square",
     "render:youtube": "tsx src/scripts/render.ts youtube",
-    "test": "vitest run"
+    "test": "vitest run",
+    "auto": "tsx src/index.ts",
+    "auto:vertical": "tsx src/index.ts vertical",
+    "auto:square": "tsx src/index.ts square",
+    "auto:youtube": "tsx src/index.ts youtube",
+    "analyze": "tsx src/index.ts --analyze-only",
+    "render:plans": "tsx src/index.ts --from-plans",
+    "clean": "node --input-type=module --eval \"import {rmSync} from 'fs'; rmSync('temp',{recursive:true,force:true}); console.log('temp/ limpo')\""
   },
   "dependencies": {
     "@remotion/bundler": "^4.0.462",
     "@remotion/cli": "^4.0.462",
     "@remotion/renderer": "^4.0.462",
+    "dotenv": "^17.4.2",
     "execa": "^9.6.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",

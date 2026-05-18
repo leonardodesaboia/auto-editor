@@ -1,8 +1,10 @@
+.env
 node_modules/
 dist/
 input/
 output/
 temp/
 *.mp4
+public/
 *.srt
 *.mp3

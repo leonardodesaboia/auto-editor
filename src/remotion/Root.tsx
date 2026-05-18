@@ -1,5 +1,5 @@
 import React from 'react'
-import { Composition } from 'remotion'
+import { Composition, registerRoot, staticFile } from 'remotion'
 import { VideoComposition } from './VideoComposition.js'
 import type { VideoCompositionProps } from './VideoComposition.js'
 import { PRESETS } from '../presets/formats.js'
@@ -29,9 +29,15 @@ export const RemotionRoot: React.FC = () => {
         fps={PRESETS.vertical.fps}
         durationInFrames={300}
         defaultProps={DEFAULT_PROPS}
-        calculateMetadata={({ props }) => ({
-          durationInFrames: (props as unknown as VideoCompositionProps).durationInFrames,
-        })}
+        calculateMetadata={async () => {
+          try {
+            const res = await fetch(staticFile('metadata.json'))
+            const meta = await res.json()
+            return { durationInFrames: meta.durationInFrames }
+          } catch {
+            return { durationInFrames: 300 }
+          }
+        }}
       />
       <Composition
         id={PRESETS.square.compositionId}
@@ -41,9 +47,15 @@ export const RemotionRoot: React.FC = () => {
         fps={PRESETS.square.fps}
         durationInFrames={300}
         defaultProps={DEFAULT_PROPS}
-        calculateMetadata={({ props }) => ({
-          durationInFrames: (props as unknown as VideoCompositionProps).durationInFrames,
-        })}
+        calculateMetadata={async () => {
+          try {
+            const res = await fetch(staticFile('metadata.json'))
+            const meta = await res.json()
+            return { durationInFrames: meta.durationInFrames }
+          } catch {
+            return { durationInFrames: 300 }
+          }
+        }}
       />
       <Composition
         id={PRESETS.youtube.compositionId}
@@ -53,10 +65,18 @@ export const RemotionRoot: React.FC = () => {
         fps={PRESETS.youtube.fps}
         durationInFrames={300}
         defaultProps={DEFAULT_PROPS}
-        calculateMetadata={({ props }) => ({
-          durationInFrames: (props as unknown as VideoCompositionProps).durationInFrames,
-        })}
+        calculateMetadata={async () => {
+          try {
+            const res = await fetch(staticFile('metadata.json'))
+            const meta = await res.json()
+            return { durationInFrames: meta.durationInFrames }
+          } catch {
+            return { durationInFrames: 300 }
+          }
+        }}
       />
     </>
   )
 }
+
+registerRoot(RemotionRoot)

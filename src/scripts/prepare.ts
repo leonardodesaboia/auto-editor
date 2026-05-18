@@ -1,17 +1,24 @@
+import 'dotenv/config'
 import { execa } from 'execa'
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import { resolve } from 'path'
+import { pathToFileURL } from 'url'
 import { validateConfig } from '../utils/videoConfig.js'
 import { parseSrtFile } from '../utils/parseSrt.js'
 import { PRESETS } from '../presets/formats.js'
 import type { VideoConfig } from '../utils/videoConfig.js'
 
+const FFMPEG_BIN = process.env.FFMPEG_PATH ?? ''
+const ffmpeg = FFMPEG_BIN ? `${FFMPEG_BIN}\\ffmpeg.exe` : 'ffmpeg'
+const ffprobe = FFMPEG_BIN ? `${FFMPEG_BIN}\\ffprobe.exe` : 'ffprobe'
+const EXECA_OPTS = { shell: false as const }
+
 async function checkFFmpeg(): Promise<void> {
   try {
-    await execa('ffmpeg', ['-version'])
-  } catch {
+    await execa(ffmpeg, ['-version'], EXECA_OPTS)
+  } catch (err: any) {
     throw new Error(
-      'FFmpeg não encontrado no PATH.\n' +
+      `FFmpeg não encontrado no PATH. Erro interno: ${err.message}\n` +
       'Instale em: https://www.gyan.dev/ffmpeg/builds/ (Windows)\n' +
       'Adicione o caminho bin/ ao PATH do sistema e reinicie o terminal.'
     )
@@ -19,12 +26,12 @@ async function checkFFmpeg(): Promise<void> {
 }
 
 async function getVideoDuration(inputPath: string): Promise<number> {
-  const { stdout } = await execa('ffprobe', [
+  const { stdout } = await execa(ffprobe, [
     '-v', 'quiet',
     '-show_entries', 'format=duration',
     '-of', 'default=noprint_wrappers=1:nokey=1',
     inputPath,
-  ])
+  ], EXECA_OPTS)
   const duration = parseFloat(stdout.trim())
   if (isNaN(duration)) throw new Error('Não foi possível determinar a duração do vídeo')
   return duration
@@ -38,7 +45,7 @@ async function prepare(): Promise<void> {
     throw new Error('video.config.ts não encontrado. Crie o arquivo de configuração.')
   }
 
-  const { default: config } = await import(configPath) as { default: VideoConfig }
+  const { default: config } = await import(pathToFileURL(configPath).href) as { default: VideoConfig }
   validateConfig(config)
 
   if (!existsSync(config.input)) {
@@ -49,6 +56,7 @@ async function prepare(): Promise<void> {
 
   mkdirSync('temp', { recursive: true })
   mkdirSync('output', { recursive: true })
+  mkdirSync('public', { recursive: true })
 
   const duration = await getVideoDuration(config.input)
   const format = PRESETS[config.preset]
@@ -65,7 +73,7 @@ async function prepare(): Promise<void> {
 
   const scaleFilter = `scale=${format.width}:${format.height}:force_original_aspect_ratio=increase,crop=${format.width}:${format.height}`
 
-  await execa('ffmpeg', [
+  await execa(ffmpeg, [
     '-ss', String(trimStart),
     '-i', config.input,
     '-t', String(processingDuration),
@@ -76,8 +84,8 @@ async function prepare(): Promise<void> {
     '-c:a', 'aac',
     '-b:a', '128k',
     '-y',
-    'temp/processed.mp4',
-  ], { stderr: 'inherit' })
+    'public/processed.mp4',
+  ], { ...EXECA_OPTS, stderr: 'inherit' })
 
   const durationInFrames = Math.round(processingDuration * format.fps)
 
@@ -94,9 +102,11 @@ async function prepare(): Promise<void> {
     captions,
   }
 
-  writeFileSync('temp/metadata.json', JSON.stringify(metadata, null, 2))
+  const metadataJson = JSON.stringify(metadata, null, 2)
+  writeFileSync('temp/metadata.json', metadataJson)
+  writeFileSync('public/metadata.json', metadataJson)
 
-  console.log(`✅  temp/processed.mp4 gerado (${durationInFrames} frames a ${format.fps}fps)`)
+  console.log(`✅  public/processed.mp4 gerado (${durationInFrames} frames a ${format.fps}fps)`)
   if (captions.length > 0) {
     console.log(`📝  ${captions.length} cues de legenda carregados`)
   }

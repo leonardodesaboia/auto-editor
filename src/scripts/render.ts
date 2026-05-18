@@ -2,6 +2,7 @@ import { bundle } from '@remotion/bundler'
 import { renderMedia, selectComposition } from '@remotion/renderer'
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
+import { pathToFileURL } from 'url'
 import { validateConfig, resolveTextStyle } from '../utils/videoConfig.js'
 import { PRESETS } from '../presets/formats.js'
 import type { VideoConfig } from '../utils/videoConfig.js'
@@ -14,7 +15,7 @@ async function render(): Promise<void> {
     throw new Error('video.config.ts não encontrado.')
   }
 
-  const { default: config } = await import(configPath) as { default: VideoConfig }
+  const { default: config } = await import(pathToFileURL(configPath).href) as { default: VideoConfig }
   validateConfig(config)
 
   const presetArg = process.argv[2] as PresetName | undefined
