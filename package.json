@@ -16,6 +16,10 @@
     "auto:youtube": "tsx src/index.ts youtube",
     "analyze": "tsx src/index.ts --analyze-only",
     "render:plans": "tsx src/index.ts --from-plans",
+    "merge": "tsx src/index.ts --merge",
+    "merge:vertical": "tsx src/index.ts --merge vertical",
+    "merge:square": "tsx src/index.ts --merge square",
+    "merge:youtube": "tsx src/index.ts --merge youtube",
     "clean": "node --input-type=module --eval \"import {rmSync} from 'fs'; rmSync('temp',{recursive:true,force:true}); console.log('temp/ limpo')\""
   },
   "dependencies": {
