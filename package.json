@@ -10,6 +10,7 @@
     "render:square": "tsx src/scripts/render.ts square",
     "render:youtube": "tsx src/scripts/render.ts youtube",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit",
     "auto": "tsx src/index.ts",
     "auto:vertical": "tsx src/index.ts vertical",
     "auto:square": "tsx src/index.ts square",

@@ -122,6 +122,7 @@ export function generateEditPlan(
     musicVolume: config.musicVolume,
     videoVolume: config.videoVolume,
     cropStrategy,
+    overlays: [],
     analysisNotes: notes,
     createdAt: new Date().toISOString(),
   }
