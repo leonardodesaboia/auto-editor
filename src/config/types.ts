@@ -55,9 +55,29 @@ export interface OverlayConfig {
   height?: number
 }
 
+export interface ColorEffect {
+  type: 'color'
+  from: OverlayTime
+  to: OverlayTime
+  brightness?: number   // -1.0 a 1.0, padrão: 0
+  contrast?: number     // 0 a 2, padrão: 1
+  saturation?: number   // 0 a 3, padrão: 1
+  gamma?: number        // 0.1 a 10, padrão: 1
+}
+
+export interface ZoomEffect {
+  type: 'zoom'
+  from: OverlayTime
+  to: OverlayTime
+  factor: number        // > 1 para zoom in (ex: 1.3 = 30% mais próximo)
+}
+
+export type EffectConfig = ColorEffect | ZoomEffect
+
 export interface PresetConfig {
   overlays: OverlayConfig[]
   captions?: CaptionStyle
+  effects?: EffectConfig[]
 }
 
 export interface EditPlan {
@@ -78,6 +98,7 @@ export interface EditPlan {
   videoVolume: number
   cropStrategy: CropStrategy
   overlays: OverlayConfig[]
+  effects: EffectConfig[]
   analysisNotes: string[]
   createdAt: string
 }

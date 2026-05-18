@@ -12,6 +12,7 @@ import type {
   AutoVideoConfig,
   OverlayConfig,
   CaptionStyle,
+  EffectConfig,
 } from '../config/types.js'
 
 const EDUCATIONAL_KEYWORDS = [
@@ -152,6 +153,7 @@ export function generateEditPlan(
     videoVolume: config.videoVolume,
     cropStrategy,
     overlays,
+    effects: [],
     analysisNotes: notes,
     createdAt: new Date().toISOString(),
   }
