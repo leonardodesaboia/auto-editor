@@ -85,6 +85,32 @@ async function main() {
     return
   }
 
+  if (args.includes('--merge')) {
+    logger.info('Modo: merge — juntando todos os vídeos de input/ em um só')
+    const { scanVideoFiles } = await import('./utils/fileScanner.js')
+    const { mergeVideos } = await import('./auto/mergeInputs.js')
+    const { autoEdit } = await import('./auto/autoEdit.js')
+
+    const videos = scanVideoFiles(config.inputDir)
+    if (videos.length === 0) {
+      logger.warn(`Nenhum vídeo em "${config.inputDir}/"`)
+      return
+    }
+    if (videos.length === 1) {
+      logger.warn('Apenas 1 vídeo encontrado — merge desnecessário, processando diretamente.')
+      await autoEdit(videos[0], config, forceFormat)
+      return
+    }
+
+    logger.info(`${videos.length} vídeos para juntar`)
+    const mergedPath = `${config.tempDir}/merged.mp4`
+    await mergeVideos(videos, mergedPath)
+    logger.success(`Merge concluído: ${mergedPath}`)
+
+    await autoEdit(mergedPath, config, forceFormat)
+    return
+  }
+
   if (forceFormat) logger.info(`Formato forçado: ${forceFormat}`)
   await batchProcess(config, forceFormat)
 }
