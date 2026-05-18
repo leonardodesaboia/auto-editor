@@ -34,17 +34,22 @@ export function buildOverlayFilterComplex(
 ): string {
   if (activeOverlays.length === 0) return ''
 
-  const parts: string[] = []
+  const scaleParts: string[] = []
+  const overlayParts: string[] = []
+
   for (let i = 0; i < activeOverlays.length; i++) {
     const o = activeOverlays[i]
+    const w = o.width ?? 200
+    const h = o.height ?? 80
     const from = resolveTime(o.from, duration).toFixed(3)
     const to   = resolveTime(o.to, duration).toFixed(3)
     const pos  = positionToFFmpeg(o.position)
     const inLabel  = i === 0 ? '[0:v]' : `[tmp${i}]`
-    const imgLabel = `[${i + 1}:v]`
     const outLabel = i === activeOverlays.length - 1 ? '[out]' : `[tmp${i + 1}]`
-    parts.push(`${inLabel}${imgLabel}overlay=${pos}:enable='between(t,${from},${to})'${outLabel}`)
+
+    scaleParts.push(`[${i + 1}:v]scale=${w}:${h}[sc${i}]`)
+    overlayParts.push(`${inLabel}[sc${i}]overlay=${pos}:enable='between(t,${from},${to})'${outLabel}`)
   }
 
-  return parts.join(';')
+  return [...scaleParts, ...overlayParts].join(';')
 }

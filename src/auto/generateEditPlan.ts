@@ -77,7 +77,11 @@ function resolvePresetOverlays(config: AutoVideoConfig): OverlayConfig[] {
       `Preset "${config.activePreset}" não encontrado em config.presets`
     )
   }
-  return preset.overlays
+  return preset.overlays.map((o) => ({
+    ...o,
+    width:  o.width  ?? config.overlayWidth,
+    height: o.height ?? config.overlayHeight,
+  }))
 }
 
 export function generateEditPlan(

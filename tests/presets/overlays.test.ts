@@ -80,11 +80,21 @@ describe('buildOverlayFilterComplex', () => {
     expect(buildOverlayFilterComplex([], 30)).toBe('')
   })
 
-  it('gera filtro correto para 1 overlay', () => {
+  it('gera filtro correto para 1 overlay (tamanho padrão 200x80)', () => {
     const overlay = makeOverlay(0, 4, 'bottom-right')
     const filter = buildOverlayFilterComplex([overlay], 30)
     expect(filter).toBe(
-      "[0:v][1:v]overlay=x=W-w-20:y=H-h-20:enable='between(t,0.000,4.000)'[out]"
+      "[1:v]scale=200:80[sc0];" +
+      "[0:v][sc0]overlay=x=W-w-20:y=H-h-20:enable='between(t,0.000,4.000)'[out]"
+    )
+  })
+
+  it('respeita tamanho customizado por overlay', () => {
+    const overlay: OverlayConfig = { image: 'test.png', position: 'top-left', from: 0, to: 4, width: 300, height: 120 }
+    const filter = buildOverlayFilterComplex([overlay], 30)
+    expect(filter).toBe(
+      "[1:v]scale=300:120[sc0];" +
+      "[0:v][sc0]overlay=x=20:y=20:enable='between(t,0.000,4.000)'[out]"
     )
   })
 
@@ -92,8 +102,9 @@ describe('buildOverlayFilterComplex', () => {
     const overlays = [makeOverlay(0, 4, 'bottom-right'), makeOverlay(-3, 'end', 'bottom-center')]
     const filter = buildOverlayFilterComplex(overlays, 30)
     expect(filter).toBe(
-      "[0:v][1:v]overlay=x=W-w-20:y=H-h-20:enable='between(t,0.000,4.000)'[tmp1];" +
-      "[tmp1][2:v]overlay=x=(W-w)/2:y=H-h-20:enable='between(t,27.000,30.000)'[out]"
+      "[1:v]scale=200:80[sc0];[2:v]scale=200:80[sc1];" +
+      "[0:v][sc0]overlay=x=W-w-20:y=H-h-20:enable='between(t,0.000,4.000)'[tmp1];" +
+      "[tmp1][sc1]overlay=x=(W-w)/2:y=H-h-20:enable='between(t,27.000,30.000)'[out]"
     )
   })
 })

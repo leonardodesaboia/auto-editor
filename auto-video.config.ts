@@ -24,6 +24,32 @@ const config: Partial<AutoVideoConfig> = {
 
   // Qualidade do vídeo
   exportCRF: 23,
+
+  // Presets de overlays de imagem
+  // Coloque as imagens em assets/overlays/ e ative o preset pelo nome
+  overlayWidth: 200,    // largura padrão de todos os overlays (px)
+  overlayHeight: 80,    // altura padrão de todos os overlays (px)
+  activePreset: 'teste',
+  presets: {
+    'teste': {
+      overlays: [
+        {
+          image: 'assets/overlays/logo.png',  // aparece nos primeiros 5 segundos
+          position: 'bottom-right',
+          from: 0,
+          to: 5,
+          // width: 150, height: 60,  // opcional: sobrescreve o tamanho padrão
+        },
+        {
+          image: 'assets/overlays/cta.png',   // aparece nos últimos 4 segundos
+          position: 'bottom-center',
+          from: -4,
+          to: 'end',
+          // width: 300, height: 100, // opcional: sobrescreve o tamanho padrão
+        },
+      ]
+    }
+  },
 }
 
 export default config

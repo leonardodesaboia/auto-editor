@@ -20,4 +20,6 @@ export const DEFAULT_CONFIG: AutoVideoConfig = {
   tempDir: 'temp',
   activePreset: null,
   presets: {},
+  overlayWidth: 200,
+  overlayHeight: 80,
 }

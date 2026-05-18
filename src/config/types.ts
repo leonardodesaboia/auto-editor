@@ -36,6 +36,8 @@ export interface OverlayConfig {
   position: OverlayPosition
   from: OverlayTime
   to: OverlayTime
+  width?: number
+  height?: number
 }
 
 export interface PresetConfig {
@@ -83,4 +85,6 @@ export interface AutoVideoConfig {
   tempDir: string
   activePreset: string | null
   presets: Record<string, PresetConfig>
+  overlayWidth: number
+  overlayHeight: number
 }
