@@ -10,6 +10,7 @@ import type {
   TemplateType,
   CropStrategy,
   AutoVideoConfig,
+  OverlayConfig,
 } from '../config/types.js'
 
 const EDUCATIONAL_KEYWORDS = [
@@ -68,6 +69,17 @@ export function silencesToSegments(
   return segments.filter((s) => s.end - s.start > 0.1)
 }
 
+function resolvePresetOverlays(config: AutoVideoConfig): OverlayConfig[] {
+  if (!config.activePreset) return []
+  const preset = config.presets[config.activePreset]
+  if (!preset) {
+    throw new Error(
+      `Preset "${config.activePreset}" não encontrado em config.presets`
+    )
+  }
+  return preset.overlays
+}
+
 export function generateEditPlan(
   info: VideoInfo,
   silences: SilenceSegment[],
@@ -95,6 +107,7 @@ export function generateEditPlan(
       : (config.defaultTemplate as TemplateType)
 
   const cropStrategy = selectCropStrategy(info.ratio, format, config.cropStrategy)
+  const overlays = resolvePresetOverlays(config)
 
   const notes: string[] = []
   if (config.removeSilence) {
@@ -105,6 +118,7 @@ export function generateEditPlan(
   }
   notes.push(`Crop: ${cropStrategy} (${info.ratio} → ${format})`)
   if (!captionFile) notes.push('Legenda: não encontrada')
+  if (overlays.length > 0) notes.push(`Preset: ${config.activePreset} (${overlays.length} overlays)`)
 
   return {
     input: info.path,
@@ -122,7 +136,7 @@ export function generateEditPlan(
     musicVolume: config.musicVolume,
     videoVolume: config.videoVolume,
     cropStrategy,
-    overlays: [],
+    overlays,
     analysisNotes: notes,
     createdAt: new Date().toISOString(),
   }
