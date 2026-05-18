@@ -3,7 +3,7 @@ import { mkdirSync } from 'fs'
 import { dirname } from 'path'
 import type { CropStrategy, FormatPreset } from '../config/types.js'
 
-const FORMAT_DIMS: Record<FormatPreset, { w: number; h: number }> = {
+export const FORMAT_DIMS: Record<FormatPreset, { w: number; h: number }> = {
   vertical: { w: 1080, h: 1920 },
   square:   { w: 1080, h: 1080 },
   youtube:  { w: 1920, h: 1080 },

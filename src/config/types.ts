@@ -6,6 +6,21 @@ export type OverlayPosition =
   | 'bottom-left' | 'bottom-right' | 'bottom-center'
   | 'center'
 export type OverlayTime = number | 'start' | 'end'
+export type CaptionAnimation = 'fade' | 'pop' | 'slide-up'
+export type CaptionPosition = 'bottom' | 'top' | 'middle'
+
+export interface CaptionStyle {
+  animation: CaptionAnimation
+  fadeInMs: number
+  fadeOutMs: number
+  fontSize: number
+  fontColor: string
+  bold: boolean
+  outline: number
+  marginV: number
+  background: boolean
+  position: CaptionPosition
+}
 
 export interface VideoInfo {
   path: string
@@ -42,6 +57,7 @@ export interface OverlayConfig {
 
 export interface PresetConfig {
   overlays: OverlayConfig[]
+  captions?: CaptionStyle
 }
 
 export interface EditPlan {
@@ -56,6 +72,7 @@ export interface EditPlan {
   title: string
   captions: boolean
   captionFile: string | null
+  captionStyle: CaptionStyle | null
   music: string | null
   musicVolume: number
   videoVolume: number

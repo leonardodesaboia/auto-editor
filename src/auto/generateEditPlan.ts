@@ -136,6 +136,7 @@ export function generateEditPlan(
     title: titleFromFilename(info.filename),
     captions: config.captions && !!captionFile,
     captionFile: captionFile ?? null,
+    captionStyle: null,
     music: musicFile ?? null,
     musicVolume: config.musicVolume,
     videoVolume: config.videoVolume,
