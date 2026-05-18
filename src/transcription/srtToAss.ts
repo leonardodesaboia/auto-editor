@@ -1,6 +1,6 @@
 import type { CaptionStyle, CaptionPosition } from '../config/types.js'
 
-interface SrtEntry {
+export interface SrtEntry {
   start: string  // ASS format: H:MM:SS.cc
   end: string
   text: string
@@ -20,7 +20,7 @@ const ALIGNMENT: Record<CaptionPosition, number> = {
 
 function srtTimeToAss(srtTime: string): string {
   const [timePart, msPart] = srtTime.trim().split(',')
-  const cs = Math.round(parseInt(msPart) / 10).toString().padStart(2, '0')
+  const cs = Math.floor(parseInt(msPart) / 10).toString().padStart(2, '0')
   const [h, m, s] = timePart.split(':')
   return `${parseInt(h)}:${m}:${s}.${cs}`
 }
@@ -91,7 +91,6 @@ export function convertSrtToAss(
     'ScaledBorderAndShadow: yes',
     `PlayResX: ${videoWidth}`,
     `PlayResY: ${videoHeight}`,
-    `FontSize=${style.fontSize}`,
   ].join('\n')
 
   const stylesHeader = 'Format: Name, Fontname, FontSize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding'

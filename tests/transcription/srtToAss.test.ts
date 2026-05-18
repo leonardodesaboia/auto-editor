@@ -48,6 +48,13 @@ describe('parseSrtEntries', () => {
     expect(entries[1].start).toBe('0:00:03.80')
     expect(entries[1].end).toBe('0:00:06.20')
   })
+
+  it('trunca centisegundos sem overflow para ms limite (997, 999)', () => {
+    const srt = `1\n00:00:01,997 --> 00:00:03,999\nText\n`
+    const entries = parseSrtEntries(srt)
+    expect(entries[0].start).toBe('0:00:01.99')
+    expect(entries[0].end).toBe('0:00:03.99')
+  })
 })
 
 describe('colorToAss', () => {
@@ -101,8 +108,8 @@ describe('convertSrtToAss', () => {
   it('inclui [V4+ Styles] com fonte e cor corretas', () => {
     const ass = convertSrtToAss(SAMPLE_SRT, BASE_STYLE, 1080, 1920)
     expect(ass).toContain('[V4+ Styles]')
-    expect(ass).toContain('&H00FFFFFF&')  // fontColor white
-    expect(ass).toContain('FontSize=18')
+    expect(ass).toContain('&H00FFFFFF&')      // fontColor white
+    expect(ass).toContain(',Arial,18,')       // fontsize na linha Style
   })
 
   it('inclui [Events] com 2 linhas Dialogue', () => {
@@ -121,5 +128,11 @@ describe('convertSrtToAss', () => {
     const ass = convertSrtToAss('', BASE_STYLE, 1080, 1920)
     expect(ass).toContain('[Events]')
     expect(ass).not.toContain('Dialogue:')
+  })
+
+  it('usa BackColour transparente quando background: false', () => {
+    const ass = convertSrtToAss(SAMPLE_SRT, { ...BASE_STYLE, background: false }, 1080, 1920)
+    expect(ass).toContain('&H00000000&')
+    expect(ass).not.toContain('&H80000000&')
   })
 })
