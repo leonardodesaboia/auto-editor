@@ -42,7 +42,7 @@ export async function mergeVideos(paths: string[], outputPath: string): Promise<
     ...mapArgs,
     '-c:v', 'libx264',
     '-preset', 'fast',
-    '-crf', '18',
+    '-crf', '23',
     '-y',
     outputPath,
   ])
