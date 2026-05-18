@@ -40,10 +40,11 @@ input/*.mp4
       1. concatSegments (filter_complex trim+concat)
       2. resizeAndCrop (blur-background ou center-crop)
       3. normalizeAudio (loudnorm EBU R128)
-      4. mixMusic (amix + fade in/out)
-      5. burnSubtitles (subtitles filter)
-      6. applyOverlays (overlay filter com enable='between(t,...)')
-      7. exportFinal
+      4. [applyEffects — Fase 3a, pendente wiring]
+      5. mixMusic (amix + fade in/out)
+      6. burnSubtitles/burnAssSubtitles (subtitles filter)
+      7. applyOverlays (overlay filter com scale + enable='between(t,...)')
+      8. exportFinal
   → output/*-final.mp4
 ```
 
@@ -65,22 +66,28 @@ src/
     batchProcess.ts     ← processa todos em input/
     analyzeVideo.ts     ← ffprobe wrapper
     detectSilence.ts    ← silencedetect → SilenceSegment[]
-    generateEditPlan.ts ← cria EditPlan JSON (inclui resolvePresetOverlays)
+    generateEditPlan.ts ← cria EditPlan JSON (resolve preset: overlays, captions, effects)
     applyEditPlan.ts    ← executa todos os passos FFmpeg
     mergeInputs.ts      ← buildMergeFilter + mergeVideos (N inputs → 1 arquivo)
   ffmpeg/               ← wrappers FFmpeg baixo nível
     ffmpegRunner.ts     ← execa wrapper (lê FFMPEG_PATH do .env, cross-platform)
     videoInfo.ts        ← ffprobe queries
     audioTools.ts       ← normalizeAudio, mixMusic, findMusicFile
-    renderTools.ts      ← concatSegments, resizeAndCrop, exportFinal
-    subtitleTools.ts    ← burnSubtitles
-    overlayTools.ts     ← applyOverlays (imagens sobre o vídeo com timing)
+    renderTools.ts      ← concatSegments, resizeAndCrop, exportFinal, FORMAT_DIMS (exportado)
+    subtitleTools.ts    ← burnSubtitles, burnAssSubtitles
+    overlayTools.ts     ← applyOverlays (imagens sobre o vídeo com scale + timing)
+    effectTools.ts      ← [PENDENTE] applyEffects (color grading + zoom)
   presets/
     formats.ts          ← FormatPreset para Remotion (modo manual)
     overlays.ts         ← resolveTime, positionToFFmpeg, filterActiveOverlays, buildOverlayFilterComplex
+    effects.ts          ← filterActiveEffects, buildColorFilter, buildZoomFilter, buildEffectVf
   transcription/        ← integração Whisper (opcional)
+    transcribe.ts       ← transcribeVideo (orquestra Whisper)
+    whisper.ts          ← isWhisperAvailable, runWhisper
+    srtGenerator.ts     ← srtPathForVideo
+    srtToAss.ts         ← parseSrtEntries, colorToAss, buildAnimationTag, convertSrtToAss
   config/
-    types.ts            ← interfaces: VideoInfo, EditPlan, AutoVideoConfig, OverlayConfig, etc.
+    types.ts            ← interfaces: VideoInfo, EditPlan, AutoVideoConfig, OverlayConfig, CaptionStyle, EffectConfig, etc.
     defaultConfig.ts    ← defaults do AutoVideoConfig
   utils/
     fileScanner.ts      ← scanVideoFiles
@@ -122,48 +129,84 @@ Carregado via `dotenv/config` em `ffmpegRunner.ts` e `src/index.ts`. O `ffmpegRu
 
 ```ts
 // src/config/types.ts
-VideoInfo       // resultado do ffprobe: duration, width, height, fps, ratio, etc.
-SilenceSegment  // { start, end, duration } em segundos
-EditSegment     // { start, end } trechos a MANTER
-EditPlan        // plano completo: segments, format, template, music, captions, overlays, etc.
-AutoVideoConfig // configuração global do modo automático (inclui activePreset, presets)
-OverlayConfig   // { image, position, from, to } — overlay de imagem com timing
-PresetConfig    // { overlays: OverlayConfig[] } — preset nomeado
-OverlayPosition // 'top-left' | 'top-right' | 'top-center' | 'bottom-left' | 'bottom-right' | 'bottom-center' | 'center'
-OverlayTime     // number | 'start' | 'end' (negativo = relativo ao fim)
+VideoInfo        // resultado do ffprobe: duration, width, height, fps, ratio, etc.
+SilenceSegment   // { start, end, duration } em segundos
+EditSegment      // { start, end } trechos a MANTER
+EditPlan         // plano completo: segments, format, template, music, captions, overlays, effects, etc.
+AutoVideoConfig  // configuração global (inclui activePreset, presets, overlayWidth/Height)
+OverlayConfig    // { image, position, from, to, width?, height? }
+CaptionStyle     // { animation, fadeInMs, fadeOutMs, fontSize, fontColor, bold, outline, marginV, background, position }
+ColorEffect      // { type:'color', from, to, brightness?, contrast?, saturation?, gamma? }
+ZoomEffect       // { type:'zoom', from, to, factor }
+EffectConfig     // ColorEffect | ZoomEffect
+PresetConfig     // { overlays, captions?, effects? }
+OverlayTime      // number | 'start' | 'end' (negativo = relativo ao fim)
 ```
 
-## Sistema de Presets (Fase 1 — Overlays de Imagem)
-
-Presets nomeados definidos em `auto-video.config.ts`. O preset ativo é aplicado automaticamente no pipeline.
+## Sistema de Presets — config completa
 
 ```ts
 const config: Partial<AutoVideoConfig> = {
-  activePreset: 'reels-padrao',   // null = sem preset
+  activePreset: 'reels-padrao',
+  overlayWidth: 500,    // tamanho padrão dos overlays (px)
+  overlayHeight: 200,
   presets: {
     'reels-padrao': {
+      // Fase 1: overlays de imagem
       overlays: [
-        { image: 'assets/overlays/logo.png', position: 'bottom-right', from: 0, to: 5 },
-        { image: 'assets/overlays/cta.png',  position: 'bottom-center', from: -4, to: 'end' },
-      ]
+        { image: 'assets/overlays/logo.png', position: 'top-right', from: 0, to: 5 },
+        { image: 'assets/overlays/cta.png',  position: 'top-center', from: -4, to: 'end' },
+        // width/height por overlay sobrescreve o padrão global
+      ],
+      // Fase 2: legendas animadas (requer captions: true + Whisper)
+      captions: {
+        animation: 'fade',    // 'fade' | 'pop' | 'slide-up'
+        fadeInMs: 200,
+        fadeOutMs: 200,
+        fontSize: 48,
+        fontColor: 'white',   // 'white' | 'yellow' | 'black' | '#RRGGBB'
+        bold: true,
+        outline: 2,
+        marginV: 60,
+        background: true,
+        position: 'bottom',   // 'bottom' | 'top' | 'middle'
+      },
+      // Fase 3a: color grading + zoom (PENDENTE wiring applyEditPlan)
+      effects: [
+        { type: 'color', from: 0, to: -1, brightness: 0.05, contrast: 1.1, saturation: 1.2 },
+        { type: 'zoom',  from: 0, to: 3,  factor: 1.15 },
+      ],
     }
   }
 }
 ```
 
-**Timing de overlays:**
-- Número positivo → segundos a partir do início
-- Número negativo → segundos antes do fim (`-4` = 4s antes do fim)
-- `'start'` → segundo 0
-- `'end'` → fim do vídeo
+## Timing dos efeitos (overlays, captions, effects)
 
-**Posições:** `top-left`, `top-right`, `top-center`, `bottom-left`, `bottom-right`, `bottom-center`, `center` (margem fixa de 20px)
+| Valor | Significado |
+|-------|-------------|
+| `0` ou `'start'` | Início do vídeo |
+| `N` (positivo) | Segundo N a partir do início |
+| `-N` (negativo) | N segundos antes do fim |
+| `'end'` | Fim do vídeo |
 
-**Imagens:** coloque em `assets/overlays/`. PNG com transparência funciona corretamente.
+## Fase 3a — Color Grading + Zoom (status)
+
+- [x] Tipos `ColorEffect`, `ZoomEffect`, `EffectConfig` em `types.ts`
+- [x] `filterActiveEffects`, `buildColorFilter`, `buildZoomFilter`, `buildEffectVf` em `src/presets/effects.ts`
+- [ ] `applyEffects` em `src/ffmpeg/effectTools.ts` — **PENDENTE**
+- [ ] Wire `resolvePresetEffects` em `generateEditPlan.ts` — **PENDENTE**
+- [ ] Etapa `applyEffects` em `applyEditPlan.ts` (entre normalizeAudio e mixMusic) — **PENDENTE**
+
+Ver plano completo em `docs/superpowers/plans/2026-05-18-presets-effects.md`.
+
+## Fase 3b — Velocidade
+
+Não iniciada. Requer segmentação (trim + setpts + atempo + concat), diferente de color/zoom que usam filtros simples.
 
 ## Detecção de silêncio
 
-Usa `ffmpeg silencedetect`. O threshold padrão é `-35dB` mas vídeos do WhatsApp têm ruído de fundo comprimido — ajustar para `-28` ou `-25` em `auto-video.config.ts`:
+Usa `ffmpeg silencedetect`. Threshold padrão `-35dB` mas WhatsApp tem ruído comprimido — ajustar:
 
 ```ts
 silenceThreshold: -28,
@@ -172,43 +215,45 @@ minSilenceDuration: 0.4,
 
 ## Merge de vídeos
 
-`mergeVideos` em `src/auto/mergeInputs.ts` usa `filter_complex` com N inputs:
-- Se todos os vídeos têm áudio: `concat=n=N:v=1:a=1`
-- Se algum não tem áudio: `concat=n=N:v=1:a=0` (áudio descartado de todos)
-- 1 vídeo em `input/`: avisa e processa diretamente sem merge
+`mergeVideos` em `src/auto/mergeInputs.ts`:
+- Todos com áudio: `concat=n=N:v=1:a=1`
+- Algum sem áudio: `concat=n=N:v=1:a=0`
+- 1 vídeo: processa diretamente sem merge
 - 0 vídeos: avisa e sai
 
 ## Crop strategies
 
 | Situação | Estratégia |
 |----------|-----------|
-| 16:9 → vertical (9:16) | `blur-background` (fundo desfocado) |
+| 16:9 → vertical | `blur-background` (fundo desfocado) |
 | 9:16 → vertical | `center-crop` |
-| Qualquer → manual | Defina `cropStrategy` no config |
+| Manual | Defina `cropStrategy` no config |
 
 `blur-background` usa `-filter_complex` (não `-vf`) porque referencia `[0:v]` duas vezes.
 
 ## Remotion Studio (modo manual)
 
-O Studio só funciona DEPOIS de `npm run preprocess`. Ele lê `public/processed.mp4` via `staticFile()`. O modo automático NÃO usa Remotion — é FFmpeg puro.
+O Studio só funciona DEPOIS de `npm run preprocess`. Lê `public/processed.mp4`. O modo automático NÃO usa Remotion.
 
 ## Testes
 
 ```bash
-npm test        # 69 testes unitários
+npm test        # 102 testes unitários
 npm run typecheck  # verifica tipos TypeScript
 ```
 
-Testes em `tests/`. Cobrem: `parseSilenceOutput`, `silencesToSegments`, `selectTemplate`, `selectCropStrategy`, `titleFromFilename`, `stemName`, `outputPath`, `buildMergeFilter`, `resolveTime`, `positionToFFmpeg`, `filterActiveOverlays`, `buildOverlayFilterComplex`.
+Cobrem: `parseSilenceOutput`, `silencesToSegments`, `selectTemplate`, `selectCropStrategy`, `pathUtils`, `buildMergeFilter`, `resolveTime`, `positionToFFmpeg`, `filterActiveOverlays`, `buildOverlayFilterComplex`, `parseSrtEntries`, `colorToAss`, `buildAnimationTag`, `convertSrtToAss`, `filterActiveEffects`, `buildColorFilter`, `buildZoomFilter`, `buildEffectVf`.
 
 ## Regras para Claude
 
 - Nunca modificar arquivos em `input/`, `output/`, `plans/` sem permissão.
 - Nunca commitar sem permissão explícita.
-- `runFFmpeg` lança erro por padrão se FFmpeg retornar exit code != 0. Usar `{ silent: true }` apenas para comandos que retornam 1 por design (silencedetect, volumedetect).
+- `runFFmpeg` lança erro por padrão se exit code != 0. Usar `{ silent: true }` apenas para silencedetect e volumedetect.
 - `blur-background` em `resizeAndCrop` usa `-filter_complex` + `-map '[out]'` — não `-vf`.
-- Remotion e o pipeline automático são fluxos completamente separados.
-- O modo manual usa `public/processed.mp4`; o modo automático usa `temp/` para intermediários.
-- Sempre rodar `npm test && npm run typecheck` ao modificar código TypeScript — o vitest não verifica tipos.
-- `buildOverlayFilterComplex` recebe overlays **já filtrados** por `filterActiveOverlays` — não filtra internamente.
-- Fases 2 (efeitos de texto) e 3 (zoom/speed/color grading) do sistema de presets ainda não foram implementadas.
+- Remotion e pipeline automático são fluxos completamente separados.
+- Sempre rodar `npm test && npm run typecheck` ao modificar TypeScript — vitest não verifica tipos.
+- `buildOverlayFilterComplex` recebe overlays **já filtrados** por `filterActiveOverlays`.
+- `buildEffectVf` recebe effects **já filtrados** por `filterActiveEffects`.
+- `burnAssSubtitles` usa `subtitles='path'` SEM `force_style` — o ASS tem os estilos embutidos.
+- `FORMAT_DIMS` é exportado de `renderTools.ts` — usar para obter resolução do formato.
+- Fase 3a parcialmente implementada: falta `effectTools.ts`, wiring em `generateEditPlan` e `applyEditPlan`.
