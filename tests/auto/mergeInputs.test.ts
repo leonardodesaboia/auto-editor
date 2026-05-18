@@ -31,4 +31,8 @@ describe('buildMergeFilter', () => {
     expect(hasAudio).toBe(true)
     expect(filter).toBe('[0:v][0:a]concat=n=1:v=1:a=1[vout][aout]')
   })
+
+  it('lança erro para array vazio', () => {
+    expect(() => buildMergeFilter([])).toThrow('hasAudioFlags must not be empty')
+  })
 })

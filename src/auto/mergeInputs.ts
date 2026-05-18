@@ -4,6 +4,7 @@ import { mkdirSync } from 'fs'
 import { dirname } from 'path'
 
 export function buildMergeFilter(hasAudioFlags: boolean[]): { filter: string; hasAudio: boolean } {
+  if (hasAudioFlags.length === 0) throw new Error('buildMergeFilter: hasAudioFlags must not be empty')
   const n = hasAudioFlags.length
   const allHaveAudio = hasAudioFlags.every(Boolean)
 
