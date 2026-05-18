@@ -1,0 +1,31 @@
+{
+  "name": "auto-editor",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "preprocess": "tsx src/scripts/prepare.ts",
+    "dev": "remotion studio",
+    "render": "tsx src/scripts/render.ts",
+    "render:vertical": "tsx src/scripts/render.ts vertical",
+    "render:square": "tsx src/scripts/render.ts square",
+    "render:youtube": "tsx src/scripts/render.ts youtube",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@remotion/bundler": "^4.0.462",
+    "@remotion/cli": "^4.0.462",
+    "@remotion/renderer": "^4.0.462",
+    "execa": "^9.6.1",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "remotion": "^4.0.462"
+  },
+  "devDependencies": {
+    "@types/node": "^25.8.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "tsx": "^4.22.1",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.6"
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+input/
+output/
+temp/
+*.mp4
+*.srt
+*.mp3
