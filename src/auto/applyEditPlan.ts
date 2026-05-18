@@ -1,10 +1,11 @@
-import { existsSync, unlinkSync } from 'fs'
+import { existsSync, unlinkSync, readFileSync, writeFileSync } from 'fs'
 import { ensureDir, stemName, tempPath } from '../utils/pathUtils.js'
 import { logger } from '../utils/logger.js'
-import { concatSegments, resizeAndCrop, exportFinal } from '../ffmpeg/renderTools.js'
+import { concatSegments, resizeAndCrop, exportFinal, FORMAT_DIMS } from '../ffmpeg/renderTools.js'
 import { normalizeAudio, mixMusic } from '../ffmpeg/audioTools.js'
-import { burnSubtitles } from '../ffmpeg/subtitleTools.js'
+import { burnSubtitles, burnAssSubtitles } from '../ffmpeg/subtitleTools.js'
 import { applyOverlays } from '../ffmpeg/overlayTools.js'
+import { convertSrtToAss } from '../transcription/srtToAss.js'
 import type { EditPlan, AutoVideoConfig } from '../config/types.js'
 
 export async function applyEditPlan(
@@ -21,6 +22,7 @@ export async function applyEditPlan(
   const tempMusic   = tempPath(tempDir, plan.input, 'music')
   const tempSub     = tempPath(tempDir, plan.input, 'sub')
   const tempOverlay = tempPath(tempDir, plan.input, 'overlay')
+  const tempAss     = tempPath(tempDir, plan.input, 'captions', 'ass')
 
   const cleanup = (...paths: string[]) => {
     for (const p of paths) {
@@ -50,8 +52,18 @@ export async function applyEditPlan(
     }
 
     if (plan.captions && plan.captionFile && existsSync(plan.captionFile)) {
-      logger.info('Aplicando legendas...')
-      await burnSubtitles(current, plan.captionFile, tempSub)
+      if (plan.captionStyle) {
+        logger.info(`Aplicando legendas animadas (${plan.captionStyle.animation})...`)
+        const srtContent = readFileSync(plan.captionFile, 'utf-8')
+        const { w, h } = FORMAT_DIMS[plan.format]
+        const assContent = convertSrtToAss(srtContent, plan.captionStyle, w, h)
+        writeFileSync(tempAss, assContent, 'utf-8')
+        await burnAssSubtitles(current, tempAss, tempSub, config.exportCRF)
+        cleanup(tempAss)
+      } else {
+        logger.info('Aplicando legendas...')
+        await burnSubtitles(current, plan.captionFile, tempSub)
+      }
       cleanup(current)
       current = tempSub
     }
@@ -71,7 +83,7 @@ export async function applyEditPlan(
     logger.info(`Duração: ${plan.originalDuration.toFixed(1)}s → ${plan.editedDuration.toFixed(1)}s`)
     plan.analysisNotes.forEach((note) => logger.info(note))
   } catch (err) {
-    cleanup(tempCut, tempResize, tempNorm, tempMusic, tempSub, tempOverlay)
+    cleanup(tempCut, tempResize, tempNorm, tempMusic, tempSub, tempOverlay, tempAss)
     throw err
   }
 }
