@@ -11,20 +11,23 @@ export async function burnSubtitles(
   inputPath: string,
   srtPath: string,
   outputPath: string,
-  fontsize = 52
+  fontsize = 18
 ): Promise<void> {
   const absPath = resolve(srtPath).replace(/\\/g, '/').replace(/:/g, '\\:')
 
+  // FontSize em unidades ASS (escala relativa ao canvas 384x288)
+  // 18 = ~48px num vídeo 1080p — legível sem ser enorme
   const subtitleFilter = [
     `subtitles='${absPath}'`,
     `:force_style='FontSize=${fontsize}`,
     `,Alignment=2`,
-    `,MarginV=80`,
+    `,MarginV=60`,
     `,Bold=1`,
-    `,PrimaryColour=&HFFFFFF&`,
-    `,OutlineColour=&H000000&`,
+    `,PrimaryColour=&H00FFFFFF&`,
+    `,OutlineColour=&H00000000&`,
     `,Outline=2`,
-    `,Shadow=1'`,
+    `,Shadow=1`,
+    `,BackColour=&H80000000&'`,
   ].join('')
 
   await runFFmpeg([

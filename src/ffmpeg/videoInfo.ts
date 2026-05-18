@@ -61,7 +61,7 @@ export async function getAvgVolume(filePath: string): Promise<number | null> {
     '-i', filePath,
     '-af', 'volumedetect',
     '-f', 'null', '-',
-  ])
+  ], { silent: true })
   const match = stderr.match(/mean_volume: ([-\d.]+) dB/)
   return match ? parseFloat(match[1]) : null
 }

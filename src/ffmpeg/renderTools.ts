@@ -1,5 +1,5 @@
 import { runFFmpeg } from './ffmpegRunner.js'
-import { writeFileSync, mkdirSync, unlinkSync } from 'fs'
+import { mkdirSync } from 'fs'
 import { dirname } from 'path'
 import type { CropStrategy, FormatPreset } from '../config/types.js'
 
@@ -18,26 +18,37 @@ export async function resizeAndCrop(
 ): Promise<void> {
   const { w, h } = FORMAT_DIMS[format]
 
-  const vf =
-    strategy === 'blur-background'
-      ? [
-          `[0:v]scale=${w}:${h}:force_original_aspect_ratio=decrease,`,
-          `pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2[main];`,
-          `[0:v]scale=${w}:${h},boxblur=20:5[bg];`,
-          `[bg][main]overlay=(W-w)/2:(H-h)/2`,
-        ].join('')
-      : `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`
+  if (strategy === 'blur-background') {
+    const fc = [
+      `[0:v]scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2[main]`,
+      `[0:v]scale=${w}:${h},boxblur=20:5[bg]`,
+      `[bg][main]overlay=(W-w)/2:(H-h)/2[out]`,
+    ].join(';')
 
-  await runFFmpeg([
-    '-i', inputPath,
-    '-vf', vf,
-    '-c:v', 'libx264',
-    '-preset', 'fast',
-    '-crf', String(crf),
-    '-c:a', 'copy',
-    '-y',
-    outputPath,
-  ])
+    await runFFmpeg([
+      '-i', inputPath,
+      '-filter_complex', fc,
+      '-map', '[out]',
+      '-map', '0:a?',
+      '-c:v', 'libx264',
+      '-preset', 'fast',
+      '-crf', String(crf),
+      '-c:a', 'copy',
+      '-y',
+      outputPath,
+    ])
+  } else {
+    await runFFmpeg([
+      '-i', inputPath,
+      '-vf', `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`,
+      '-c:v', 'libx264',
+      '-preset', 'fast',
+      '-crf', String(crf),
+      '-c:a', 'copy',
+      '-y',
+      outputPath,
+    ])
+  }
 }
 
 export async function concatSegments(
@@ -56,43 +67,41 @@ export async function concatSegments(
       '-ss', String(start),
       '-to', String(end),
       '-c', 'copy',
+      '-avoid_negative_ts', 'make_zero',
       '-y',
       outputPath,
     ])
     return
   }
 
-  const listPath = outputPath + '.concat.txt'
-  const tempFiles: string[] = []
+  // Use filter_complex trim+concat — avoids concat demuxer path issues on Windows
+  const filterParts: string[] = []
+  const concatInputs: string[] = []
 
   for (let i = 0; i < segments.length; i++) {
     const { start, end } = segments[i]
-    const segPath = outputPath + `.seg${i}.mp4`
-    tempFiles.push(segPath)
-    await runFFmpeg([
-      '-i', inputPath,
-      '-ss', String(start),
-      '-to', String(end),
-      '-c', 'copy',
-      '-y',
-      segPath,
-    ])
+    filterParts.push(
+      `[0:v]trim=start=${start}:end=${end},setpts=PTS-STARTPTS[v${i}]`,
+      `[0:a]atrim=start=${start}:end=${end},asetpts=PTS-STARTPTS[a${i}]`
+    )
+    concatInputs.push(`[v${i}][a${i}]`)
   }
 
-  const concatList = tempFiles.map((f) => `file '${f.replace(/\\/g, '/')}'`).join('\n')
-  writeFileSync(listPath, concatList)
+  const n = segments.length
+  filterParts.push(`${concatInputs.join('')}concat=n=${n}:v=1:a=1[vout][aout]`)
 
   await runFFmpeg([
-    '-f', 'concat',
-    '-safe', '0',
-    '-i', listPath,
-    '-c', 'copy',
+    '-i', inputPath,
+    '-filter_complex', filterParts.join(';'),
+    '-map', '[vout]',
+    '-map', '[aout]',
+    '-c:v', 'libx264',
+    '-preset', 'fast',
+    '-crf', '18',
+    '-c:a', 'aac',
     '-y',
     outputPath,
   ])
-
-  tempFiles.forEach((f) => { try { unlinkSync(f) } catch {} })
-  try { unlinkSync(listPath) } catch {}
 }
 
 export async function exportFinal(

@@ -9,12 +9,12 @@ const config: Partial<AutoVideoConfig> = {
 
   // Remoção de silêncio
   removeSilence: true,
-  silenceThreshold: -35,     // dB — abaixo disso é silêncio
-  minSilenceDuration: 0.3,   // mínimo para cortar (segundos)
+  silenceThreshold: -28,     // dB — abaixo disso é silêncio
+  minSilenceDuration: 0.4,   // mínimo para cortar (segundos)
   silencePadding: 0.1,       // margem de fala mantida
 
   // Legendas
-  captions: true,
+  captions: false,
   transcriptionLanguage: 'pt',
 
   // Música de fundo

@@ -13,16 +13,18 @@ export const FFPROBE = FFMPEG_BIN
 
 export async function runFFmpeg(
   args: string[],
-  options: { inheritStderr?: boolean } = {}
+  options: { silent?: boolean; inheritStderr?: boolean } = {}
 ): Promise<{ stdout: string; stderr: string }> {
   const result = await execa(FFMPEG, args, {
     reject: false,
     stderr: options.inheritStderr ? 'inherit' : 'pipe',
   })
-  return {
-    stdout: typeof result.stdout === 'string' ? result.stdout : '',
-    stderr: typeof result.stderr === 'string' ? result.stderr : '',
+  const stdout = typeof result.stdout === 'string' ? result.stdout : ''
+  const stderr = typeof result.stderr === 'string' ? result.stderr : ''
+  if (!options.silent && result.exitCode !== 0) {
+    throw new Error(`FFmpeg falhou (exit ${result.exitCode}):\n${stderr.slice(-800)}`)
   }
+  return { stdout, stderr }
 }
 
 export async function runFFprobe(args: string[]): Promise<string> {

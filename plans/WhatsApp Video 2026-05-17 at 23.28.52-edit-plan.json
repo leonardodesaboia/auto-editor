@@ -1,0 +1,78 @@
+{
+  "input": "input\\WhatsApp Video 2026-05-17 at 23.28.52.mp4",
+  "output": "output\\WhatsApp Video 2026-05-17 at 23.28.52-final.mp4",
+  "format": "vertical",
+  "template": "reels",
+  "segments": [
+    {
+      "start": 0,
+      "end": 2.6463490000000003
+    },
+    {
+      "start": 2.940816,
+      "end": 6.681361
+    },
+    {
+      "start": 6.888186,
+      "end": 9.04093
+    },
+    {
+      "start": 9.270726,
+      "end": 18.063152000000002
+    },
+    {
+      "start": 18.469500999999998,
+      "end": 18.669592
+    },
+    {
+      "start": 18.874648999999998,
+      "end": 26.424966
+    }
+  ],
+  "removedSilences": [
+    {
+      "start": 2.546349,
+      "end": 3.040816,
+      "duration": 0.494467
+    },
+    {
+      "start": 6.581361,
+      "end": 6.988186,
+      "duration": 0.406825
+    },
+    {
+      "start": 8.94093,
+      "end": 9.370726,
+      "duration": 0.429796
+    },
+    {
+      "start": 17.963152,
+      "end": 18.569501,
+      "duration": 0.606349
+    },
+    {
+      "start": 18.569592,
+      "end": 18.974649,
+      "duration": 0.405057
+    },
+    {
+      "start": 26.324966,
+      "end": 27.120907,
+      "duration": 0.795941
+    }
+  ],
+  "originalDuration": 27.120907,
+  "editedDuration": 25.08247200000001,
+  "title": "WhatsApp Video 2026 05 17 At 23.28.52",
+  "captions": true,
+  "captionFile": "C:\\Users\\User\\Documents\\auto-editor\\temp/audio.srt",
+  "music": null,
+  "musicVolume": 0.12,
+  "videoVolume": 1,
+  "cropStrategy": "blur-background",
+  "analysisNotes": [
+    "Removidos 6 silêncios",
+    "Crop: blur-background (16:9 → vertical)"
+  ],
+  "createdAt": "2026-05-18T03:49:21.326Z"
+}

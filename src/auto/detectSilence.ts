@@ -10,7 +10,7 @@ export async function detectSilence(
     '-i', filePath,
     '-af', `silencedetect=noise=${threshold}dB:duration=${minDuration}`,
     '-f', 'null', '-',
-  ])
+  ], { silent: true })
   return parseSilenceOutput(stderr)
 }
 
