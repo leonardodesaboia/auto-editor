@@ -18,4 +18,6 @@ export const DEFAULT_CONFIG: AutoVideoConfig = {
   outputDir: 'output',
   plansDir: 'plans',
   tempDir: 'temp',
+  activePreset: null,
+  presets: {},
 }

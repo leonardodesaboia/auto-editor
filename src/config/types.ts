@@ -1,6 +1,11 @@
 export type FormatPreset = 'vertical' | 'square' | 'youtube'
 export type TemplateType = 'clean' | 'reels' | 'educational'
 export type CropStrategy = 'center-crop' | 'blur-background'
+export type OverlayPosition =
+  | 'top-left' | 'top-right' | 'top-center'
+  | 'bottom-left' | 'bottom-right' | 'bottom-center'
+  | 'center'
+export type OverlayTime = number | 'start' | 'end'
 
 export interface VideoInfo {
   path: string
@@ -26,6 +31,17 @@ export interface EditSegment {
   end: number
 }
 
+export interface OverlayConfig {
+  image: string
+  position: OverlayPosition
+  from: OverlayTime
+  to: OverlayTime
+}
+
+export interface PresetConfig {
+  overlays: OverlayConfig[]
+}
+
 export interface EditPlan {
   input: string
   output: string
@@ -42,6 +58,7 @@ export interface EditPlan {
   musicVolume: number
   videoVolume: number
   cropStrategy: CropStrategy
+  overlays: OverlayConfig[]
   analysisNotes: string[]
   createdAt: string
 }
@@ -64,4 +81,6 @@ export interface AutoVideoConfig {
   outputDir: string
   plansDir: string
   tempDir: string
+  activePreset: string | null
+  presets: Record<string, PresetConfig>
 }
