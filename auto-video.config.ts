@@ -14,7 +14,7 @@ const config: Partial<AutoVideoConfig> = {
   silencePadding: 0.1,       // margem de fala mantida
 
   // Legendas (requer: pip install openai-whisper)
-  captions: true,
+  captions: false,
   transcriptionLanguage: 'pt',
 
   // Música de fundo
@@ -29,8 +29,48 @@ const config: Partial<AutoVideoConfig> = {
   // Coloque as imagens em assets/overlays/ e ative o preset pelo nome
   overlayWidth: 500,    // largura padrão de todos os overlays (px)
   overlayHeight: 200,   // altura padrão de todos os overlays (px)
-  activePreset: 'teste-effects',
+  activePreset: 'daily-news',
   presets: {
+    'daily-news': {
+      overlays: [
+        {
+          image: 'assets/overlays/noticia.png',
+          position: 'bottom-center-mid',
+          from: 3,
+          to: 8,
+          width: 620,
+          height: 248,
+        },
+      ],
+      captions: {
+        animation: 'fade',
+        fadeInMs: 150,
+        fadeOutMs: 150,
+        fontSize: 52,
+        fontColor: 'white',
+        bold: true,
+        outline: 2,
+        marginV: 80,
+        background: true,
+        position: 'bottom',
+      },
+      effects: [
+        {
+          type: 'color',
+          from: 0,
+          to: -1,
+          brightness: 0.02,
+          contrast: 1.08,
+          saturation: 1.0,
+        },
+        {
+          type: 'zoom',
+          from: 12,
+          to: 16,
+          factor: 1.15,
+        },
+      ],
+    },
     'teste-effects': {
       overlays: [
         {

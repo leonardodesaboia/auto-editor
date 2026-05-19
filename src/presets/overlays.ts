@@ -14,8 +14,9 @@ export function positionToFFmpeg(position: OverlayPosition): string {
     'top-center':    'x=(W-w)/2:y=20',
     'bottom-left':   'x=20:y=H-h-20',
     'bottom-right':  'x=W-w-20:y=H-h-20',
-    'bottom-center': 'x=(W-w)/2:y=H-h-20',
-    'center':        'x=(W-w)/2:y=(H-h)/2',
+    'bottom-center':     'x=(W-w)/2:y=H-h-20',
+    'bottom-center-mid': 'x=(W-w)/2:y=H-h-280',
+    'center':            'x=(W-w)/2:y=(H-h)/2',
   }
   return MAP[position]
 }

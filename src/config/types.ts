@@ -3,7 +3,7 @@ export type TemplateType = 'clean' | 'reels' | 'educational'
 export type CropStrategy = 'center-crop' | 'blur-background'
 export type OverlayPosition =
   | 'top-left' | 'top-right' | 'top-center'
-  | 'bottom-left' | 'bottom-right' | 'bottom-center'
+  | 'bottom-left' | 'bottom-right' | 'bottom-center' | 'bottom-center-mid'
   | 'center'
 export type OverlayTime = number | 'start' | 'end'
 export type CaptionAnimation = 'fade' | 'pop' | 'slide-up'
